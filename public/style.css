@@ -624,3 +624,23 @@ body.index main{overflow:clip}
 .demo-info{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--pink);border-radius:16px;margin-top:18px;font-size:13px}
 @media(max-width:580px){.tools:has(.demo-link){gap:12px}.demo-info{display:block}.demo-info button{margin-top:8px}}
 @media(max-width:375px){.tools .demo-link{padding:3px;font-size:11px}.bar:has(.demo-link) .brand{font-size:15px}.tools:has(.demo-link){gap:8px}}
+.login{background:radial-gradient(circle at 50% 15%,var(--pink),transparent 52%),var(--bg);min-height:100svh}
+.login-card{width:min(490px,92vw);margin:4vh auto;padding:clamp(23px,5vw,44px);box-shadow:0 20px 75px #6b283313}
+.login-brand{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.login-card h1{margin:28px 0 4px}
+.repo-name{font-family:monospace;color:var(--accent);margin-bottom:16px}
+.login-card form{margin:22px 0}
+.login-card input{margin:8px 0 14px}
+.login-card form button{width:100%;font-size:15px;padding:12px}
+.login-card details{color:var(--muted);font-size:13px}
+.login-card ol{padding-left:20px}
+.login-card details a,.login-card [role=alert]{color:var(--accent)}
+.publish-info{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0;background:var(--pink);padding:18px;border-radius:18px;flex-wrap:wrap}
+.publish-info p{font-size:13px}
+#publish-status{font-weight:600}
+.admin main[inert] .editor-stack{opacity:.6}
+.admin:has(main[inert]){cursor:progress}
+.prose figure{margin:20px auto;text-align:center}
+.prose figure img{border-radius:16px;max-width:100%}
+.prose figcaption{font-size:13px;color:var(--muted)}
+#publish-status a{margin-left:8px;text-decoration:underline}

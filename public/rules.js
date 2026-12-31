@@ -30,6 +30,11 @@ export function validate(type,input,all,id,mediaKind){
    }
    data[k]=v
  }
+ if(['post','page'].includes(type)){
+   for(const m of data.body.matchAll(/^\s*!\[[^\]]*\]\((\/(?:img\/[\w-]+\.jpg|media\/\d+))\)\s*$/gm)){
+     check(mediaKind(m[1])==='image','正文中引用的图片不存在')
+   }
+ }
  const has=(k,t)=>all.some(r=>r.type===t&&String(r.id)===data[k])
  if(type==='post')check(has('category','category'),'请选择有效分类')
  if(type==='feed')check(has('friend','friend'),'请选择友链')

@@ -1,7 +1,7 @@
-import {site,localPath,asset,demo} from './paths.js'
-import {slideOffset,nearestSlide} from './carousel.js'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js'
+import {site,localPath,asset,demo} from './paths.js?v=2'
+import {slideOffset,nearestSlide} from './carousel.js?v=2'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=2'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=2'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -42,7 +42,7 @@ function header(){
  ['关于',item(authorPath,'壹个人','user')+item('/statement/','壹些说明','book',pageList('statement'))+item('/think/',S.author+'的思考','compass',pageList('think'))]]
  head.innerHTML=`<div class="bar frame"><nav id="nav">${menus.map(([name,html],i)=>`<div class="group"><button data-do="group:${i}" aria-expanded="false">${name}</button><div class="dropdown glass">${html}</div></div>`).join('')}</nav>
  <a class="brand" href="${site('/')}" aria-label="首页"><img src="${e(asset(S.logo||'/img/logo.svg'))}" alt="">${e(S.name)}</a>
- <div class="tools">${demo&&!key?link('/admin/','管理演示','demo-link'):''}${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
+ <div class="tools">${demo&&!key?link('/admin/','站点管理','demo-link'):''}${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
  <div class="relative">${btn('theme','切换主题','sun','plain')}<div class="themes glass" hidden>${['auto','dark','light'].map((v,i)=>opt('mode:'+v,['Ⓐ 跟随系统','◕ 始终深色','☀ 始终浅色'][i])).join('')}</div></div>
  ${btn('panel','全站动态面板','menu','plain')}</div></div><section class="panel glass" hidden></section>`
  theme()
@@ -137,7 +137,7 @@ function panel(mine=false){
  const recent=list=>list.map(p=>link(urlOf(p),'<time>'+date(p)+'</time>'+e(p.title))).join('')||empty
  $('.panel').innerHTML=`<div class="line"><span class="pill">👋　${mine?'我的互动':'全站动态面板'}</span>${search()}</div><div class="grid three">${items.slice(0,12).map(c=>link(targetOf(c),initial(c)+'<div><small>'+e(c.name)+'　'+date(c)+' 留言</small><p>'+e(c.body)+'</p></div>','pulse')).join('')||'<p>这里尚无公开互动。</p>'}</div>
  <div class="grid three"><div class="tile">${y} 年 ${m+1} 月<div class="calendar">${Array.from('日一二三四五六').map(d=>'<b>'+d+'</b>').join('')}${'<i></i>'.repeat(start)}${calendar}</div></div><div class="tile archive">最近文章${recent(posts.slice(0,6))}</div><div class="tile archive">置顶文章${recent(posts.filter(p=>p.pinned))}</div></div>
- <div class="tabs pill">${opt('global','全站动态',mine?'':'active')}${opt('mine','我的互动',mine?'active':'')}</div>`
+ <div class="tabs pill">${opt('global','全站动态',mine?'':'active')}${demo?'':opt('mine','我的互动',mine?'active':'')}</div>`
 }
 function shut(){
  openGroup(-1);$('#nav').classList.remove('expanded');$('.themes').hidden=true;$('.panel').hidden=true;panelOpen=false
@@ -183,7 +183,7 @@ async function act(b){
  $('.authorbody').scrollIntoView({behavior:'smooth'})
  }
  if(cmd==='apply'){
- modal(`<h2>添加友链</h2><p>${demo?'仅在当前浏览器保存，可前往管理演示审核。':'提交后由本站管理员审核。'}</p><form class="apply" data-public="apply"><input placeholder="站点名称" name="name" required maxlength="40"><input placeholder="https://…" name="url" required type="url"><textarea name="description" placeholder="简单介绍一下你的站点"></textarea>${challenge()}<button class="pill hot">提交申请</button></form>`)
+ modal(`<h2>添加友链</h2><p>提交后由本站管理员审核。</p><form class="apply" data-public="apply"><input placeholder="站点名称" name="name" required maxlength="40"><input placeholder="https://…" name="url" required type="url"><textarea name="description" placeholder="简单介绍一下你的站点"></textarea>${challenge()}<button class="pill hot">提交申请</button></form>`)
  await refresh($('dialog form'))
  }
  if(cmd==='record'){const r=byId(arg);modal(`${pic(r.cover,r.title)}<h2>${e(r.title)}</h2>${e(r.genre)} · ${e(r.status)} ${r.rating?' · '+e(r.rating)+' 分':''}${prose(r.body)}${r.url?a(r.url,'查看详情 →'):''}`)}
@@ -234,16 +234,22 @@ function scrollState(){
  if($('.document'))$('.document').classList.toggle('readingMode',scrollY>60)
 }
 async function start(){
+ if(demo&&key==='admin'){
+   const {login}=await import('./cloud.js?v=2')
+   const {admin}=await import('./admin.js?v=2')
+   login(admin)
+   return
+ }
  rows=(await api('data')).map(displayRecord);S=byId(1);root.style.setProperty('--accent',S.accent)
  if(demo)window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
- if(key==='admin'){const {admin}=await import('./admin.js');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=2');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
  document.title=(title||S.tagline)+' – '+S.name
  if($('.hero'))initHome()
- if(post){api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
+ if($('#map'))(await import('./map.js?v=2')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))
@@ -313,6 +319,8 @@ function archive(){
 function prose(text=''){
  return '<div class="prose">'+text.split(/\n+/).map(line=>{
  if(line.startsWith('- '))return '<ul><li>'+e(line.slice(2))+'</li></ul>'
+ const inline=/^!\[([^\]]*)\]\((\/(?:img\/[\w-]+\.jpg|media\/\d+))\)$/.exec(line.trim())
+ if(inline)return '<figure>'+pic(inline[2],inline[1])+'<figcaption>'+e(inline[1])+'</figcaption></figure>'
  const m=/^(## |### |> )/.exec(line),t=({'## ':'h2','### ':'h3','> ':'blockquote'})[m?.[0]]||'p'
  return '<'+t+'>'+e(line.slice(m?.[0].length||0))+'</'+t+'>'
  }).join('').replaceAll('</ul><ul>','')+'</div>'
@@ -321,8 +329,13 @@ const challenge=()=>'<label class="captcha"><span></span><input required inputmo
 async function refresh(form){const c=await api('challenge');$('.captcha span',form).textContent=c.question;form.elements.token.value=c.id;form.elements.answer.value=''}
 function thread(target){
  const list=forPost(target),top=list.filter(c=>!c.parent),pg=pager(top.length,10,'comments','#discussion')
- const row=c=>`<div class="comment" id="comment-${c.id}"><div class="line">${initial(c)}<b>${c.url?a(c.url,c.name):e(c.name)}</b><small>${e(c.date.replace('T',' '))}</small>${opt('reply:'+(c.parent||c.id),'回复','pill')}</div><p>${e(c.body)}</p>${c.parent?'':list.filter(r=>r.parent==c.id).reverse().map(row).join('')}</div>`
- return `<section id="comments"><h3>${icon('comment')} 来几句走心的评论吧</h3>${demo?'<p class="sub">演示留言仅保存在当前浏览器，请勿填写真实个人资料。</p>':''}<form data-public="comment">
+ const row=c=>`<div class="comment" id="comment-${c.id}"><div class="line">${initial(c)}<b>${c.url?a(c.url,c.name):e(c.name)}</b><small>${e(c.date.replace('T',' '))}</small>${demo?'':opt('reply:'+(c.parent||c.id),'回复','pill')}</div><p>${e(c.body)}</p>${c.parent?'':list.filter(r=>r.parent==c.id).reverse().map(row).join('')}</div>`
+ if(demo){
+   const subject=target?(byId(target)?.title||'瞬间 '+target):'众言'
+   const url='https://github.com/yangshaozhou/star_blog/issues/new?title='+encodeURIComponent('留言 · '+subject)
+   return `<section id="comments"><h3 id="discussion">留言与评论 · ${list.length}</h3><p>${a(url,'在 GitHub 公开留言 ↗','pill')} <small>需登录 GitHub，留言显示在 Issues 中。</small></p>${pg.slice(top).map(row).join('')}${pg.html}</section>`
+ }
+ return `<section id="comments"><h3>${icon('comment')} 来几句走心的评论吧</h3><form data-public="comment">
  <input type="hidden" name="target" value="${target}"><input type="hidden" name="parent"><div id="reply"></div>
  <textarea required name="body" maxlength="3000" placeholder="一句走心评论，胜过千言万语"></textarea>
  <div class="emoji-row"><div class="emojis">${Array.from('😀😁😂😃😄😅😆😇😉😊😋😌😍😎😏😐😑😒😓😔😕😖😗😘😚😜😝😞😟😠😡😢😭😳😴🤗🤔🥰👍🌷💗✨').map(v=>`<button type="button" data-do="emoji:${v}">${v}</button>`).join('')}</div><button class="round hot" data-do="more-emoji" aria-label="展开表情" type="button">＋</button></div>
@@ -384,7 +397,7 @@ function article(r){
  const i=posts.indexOf(r),c=byId(r.category)
  const arrow=(p,k)=>p?link(urlOf(p),'<i class="sr">'+(k==='prev'?'上一篇':'下一篇')+'</i>'+icon(k)+'<span>'+e(p.title)+'</span>','round adjacent'):''
  return `<div class="post ${r.place?'located':''}" style="--tone:${r.color};--cover:url('${asset(r.cover||'/img/1.jpg')}')"><div class="posthead"><h1>${e(r.title)}</h1><div>${a(catPath(c),c.name)}　${split(r.tags).map(t=>a(tagUrl(t),t)).join('　')}</div>
- <p>${e(r.summary)}</p><div class="meta">${link(authorPath,'<em>文章作者</em><span>'+avatar()+' '+e(S.author)+'</span>','pill info-item')}<span class="info-item"><em>文章发布日期</em><span>${icon('calendar',13)} ${e(r.date.replace('T',' '))}</span></span><span class="info-item"><em>热度</em><span>${icon('eye',14)} <b id="views">${r.views}</b></span></span>
+ <p>${e(r.summary)}</p><div class="meta">${link(authorPath,'<em>文章作者</em><span>'+avatar()+' '+e(S.author)+'</span>','pill info-item')}<span class="info-item"><em>文章发布日期</em><span>${icon('calendar',13)} ${e(r.date.replace('T',' '))}</span></span>${demo?'':'<span class="info-item"><em>热度</em><span>'+icon('eye',14)+' <b id="views">'+r.views+'</b></span></span>'}
  ${[r.weather,r.mood,r.camera].filter(Boolean).map(s=>'<span>'+e(s)+'</span>').join('')}${r.place?(r.lat&&r.lon?link('/footprint/?point='+r.id,icon('pin',14)+e(r.place),'pill'):'<span>'+e(r.place)+'</span>'):''}
  ${btn('share','分享','share')}${'speechSynthesis' in window?opt('read','◖　┊┊┊┊ '+icon('play',13)):''}${arrow(posts[i+1],'prev')+arrow(posts[i-1],'next')}</div></div>
  <article class="paper"><div class="reading">${gallery(r)}${player(r)}${prose(r.body)}${r.video?`<video src="${e(asset(r.video))}" controls preload="metadata"></video>`:''}
@@ -408,7 +421,7 @@ function author(){
 }
 function friendPage(){
  const groups=grouped(friends,f=>f.group),items=id=>feeds.filter(f=>f.friend==id)
- return layout('众星',friends.length+'个','把散落在网络上的小站连成一片星空。愿我们常常串门，也常常写作。',groups.map(([g,l],i)=>link('#group'+i,count(g,l.length))).join(''),'<h2 class="outline">RSS动态聚合</h2><div class="grid feed">'+feedCards(feeds)+'</div>',opt('apply','＋ 添加友链','pill hot'))+
+ return layout('众星',friends.length+'个','把散落在网络上的小站连成一片星空。愿我们常常串门，也常常写作。',groups.map(([g,l],i)=>link('#group'+i,count(g,l.length))).join(''),'<h2 class="outline">RSS动态聚合</h2><div class="grid feed">'+feedCards(feeds)+'</div>',demo?a('https://github.com/yangshaozhou/star_blog/issues/new?title=友链申请','在 GitHub 申请友链 ↗','pill hot'):opt('apply','＋ 添加友链','pill hot'))+
  '<div class="frame directory">'+groups.map(([g,l],i)=>`<section id="group${i}"><h2 class="outline">${e(g)}</h2><div class="grid three">${l.map(f=>`<article class="tile friend">${link(f.url,pic(f.avatar,'','avatar')+'<b>'+e(f.name)+'</b><p>'+e(f.description)+'</p>')}<div>${items(f.id).slice(0,2).map(r=>link(r.url,'<small>'+date(r)+'</small>'+e(r.title))).join('')||'暂无动态'}</div></article>`).join('')}</div></section>`).join('')+'</div>'
 }
 function recordPage(){
@@ -487,7 +500,7 @@ function showcase(){
  const items=list.map(r=>`<article class="spot" style="--tone:${r.color}">
  ${link(urlOf(r),pic(r.cover,r.title)+'<i class="enter-card">'+icon('next',28)+'</i>','spot-image')}
  <div class="spot-copy">
- <div class="pill">${icon('calendar',12)} ${date(r)} ${icon('eye',13)} ${r.views}° ${link(urlOf(r)+'#comments',icon('comment',12)+' '+forPost(r.id).length+'条')} ${link(urlOf(r),icon('open',14))}</div>
+ <div class="pill">${icon('calendar',12)} ${date(r)} ${demo?'':icon('eye',13)+' '+r.views+'°'} ${link(urlOf(r)+'#comments',icon('comment',12)+' '+forPost(r.id).length+'条')} ${link(urlOf(r),icon('open',14))}</div>
  ${link(urlOf(r),'<b>'+e(r.title)+'</b><p>'+e(r.summary||r.body)+'</p>')}</div></article>`).join('')
  return `<section class="feature-group" id="featured-${c.id}" aria-label="${e(c.name)}">
  <div class="group-title"><span aria-hidden="true">${e(c.slug.toUpperCase())}</span><h2>${a(catPath(c),c.name)}</h2><p>${e(c.description)}</p></div>

@@ -1,4 +1,4 @@
-import {models,required,split} from './model.js'
+import {models,required,split} from './model.js?v=2'
 export function check(ok,message='请求无效',status=400){if(!ok)throw Object.assign(new Error(message),{status})}
 const safeUrl=u=>/^\/(?![\/\\])[^\s\\]*$/.test(u)||(/^https?:\/\//i.test(u)&&URL.canParse(u))
 export function validate(type,input,all,id,mediaKind){
@@ -29,6 +29,11 @@ export function validate(type,input,all,id,mediaKind){
      if(k==='lat'||k==='lon')check(Math.abs(Number(v))<=(k==='lat'?90:180),'坐标不正确')
    }
    data[k]=v
+ }
+ if(['post','page'].includes(type)){
+   for(const m of data.body.matchAll(/^\s*!\[[^\]]*\]\((\/(?:img\/[\w-]+\.jpg|media\/\d+))\)\s*$/gm)){
+     check(mediaKind(m[1])==='image','正文中引用的图片不存在')
+   }
  }
  const has=(k,t)=>all.some(r=>r.type===t&&String(r.id)===data[k])
  if(type==='post')check(has('category','category'),'请选择有效分类')

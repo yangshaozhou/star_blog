@@ -1,17 +1,18 @@
-import {mkdirSync,writeFileSync,readFileSync,copyFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {seed} from './seed.js'
+import {feed,serialize} from './public/publisher.js'
 import {ambient} from './server.js'
 import {kinds,split,esc} from './public/model.js'
 
-// Allow-list only the static shell, example content, and bundled artwork.
+// Allow-list only the static shell, published content, and bundled artwork.
 // This build never opens either SQLite file or copies a user upload.
 const root=dirname(fileURLToPath(import.meta.url))
 const dest=resolve(root,'docs')
 const base='/star_blog'
-const origin='https://yangshaozhou.github.io'+base
-const rows=seed()
+const state=JSON.parse(readFileSync(resolve(dest,'content.json'),'utf8'))
+serialize(state)
+const rows=state.items
 const posts=rows.filter(r=>r.type==='post'&&!r.draft)
 const paths=new Set(['/','/admin/','/friends/','/footprint/','/collection/','/archive/','/board/','/mindful/','/moment/','/author/sky/','/douban/','/statement/','/think/'])
 for(const k of Object.keys(kinds))paths.add('/type/'+k+'/')
@@ -39,24 +40,23 @@ function output(file,contents){
 }
 output('.nojekyll','')
 output('hosting.js','export const base='+JSON.stringify(base)+'\nexport const routes='+JSON.stringify([...paths].map(encodeURI))+'\n')
-output('seed.js',readFileSync(resolve(root,'seed.js'),'utf8').replace('./public/model.js','./model.js'))
-for(const file of ['admin.js','app.js','carousel.js','map.js','model.js','paths.js','demo.js','rules.js','style.css','ui.js']){
- copyFileSync(resolve(root,'public',file),resolve(dest,file))
+for(const file of ['admin.js','app.js','carousel.js','map.js','model.js','paths.js','cloud.js','publisher.js','rules.js','style.css','ui.js']){
+ const source=readFileSync(resolve(root,'public',file),'utf8')
+ output(file,source.replace(/(\.\/[a-z-]+\.js)'/g,"$1?v=2'"))
 }
 for(const file of ['logo.svg','board.jpg','author.jpg','horizon.jpg',...Array.from({length:9},(_,i)=>(i+1)+'.jpg')]){
  output('img/'+file,readFileSync(resolve(root,'public/img',file)))
 }
 for(let i=0;i<3;i++)output('sound/'+i+'.wav',ambient(i))
 const html=readFileSync(resolve(root,'public/index.html'),'utf8')
- .replaceAll('href="/','href="'+base+'/').replaceAll('src="/','src="'+base+'/')
+ .replaceAll('href="/','href="'+base+'/').replaceAll('src="/','src="'+base+'/').replace('/app.js"','/app.js?v=2"').replace('/style.css"','/style.css?v=2"')
  .replace('<head>',`<head>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:; base-uri 'none'; form-action 'self'">`)
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: https://raw.githubusercontent.com; media-src 'self' blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'self'">`)
 for(const route of paths){
- const name=route==='/admin/'?'内容管理演示':posts.find(r=>route==='/'+r.id+'/')?.title
+ const name=route==='/admin/'?'站主管理':''
  output(route.slice(1)+'index.html',name?html.replace('<title>','<title>'+esc(name)+' · '):html)
 }
 output('404.html',html)
-const rss=posts.map(r=>'<item><title>'+esc(r.title)+'</title><link>'+origin+'/'+r.id+'/</link><description>'+esc(r.summary)+'</description><pubDate>'+new Date(r.date+':00+08:00').toUTCString()+'</pubDate></item>').join('')
-output('feed.xml','<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>'+esc(rows[0].name)+'</title><link>'+origin+'/</link><description>示例文章</description>'+rss+'</channel></rss>')
+output('feed.xml',feed(rows))
 console.log('GitHub Pages:',paths.size,'routes in docs/')
