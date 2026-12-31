@@ -1,5 +1,5 @@
 // Live Node routes have no mount prefix. The Pages build replaces hosting.js.
-import {base, routes} from './hosting.js?v=2'
+import {base, routes} from './hosting.js?v=3'
 export const demo=Boolean(base)
 const available=new Set(routes)
 export const register=path=>available.add(path)

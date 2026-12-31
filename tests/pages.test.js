@@ -14,8 +14,8 @@ test('Pages 首页、后台、文章和各类深链都有静态入口',()=>{
  }
  for(const path of routes){
    const html=readFileSync(new URL('.'+path+'index.html',docs),'utf8')
-   assert.ok(html.includes('src="'+base+'/app.js?v=2"'))
-   assert.ok(html.includes('href="'+base+'/style.css?v=2"'))
+   assert.ok(html.includes('src="'+base+'/app.js?v=3"'))
+   assert.ok(html.includes('href="'+base+'/style.css?v=3"'))
  }
 })
 test('新文章的浏览器路由、项目根路径、中文标签和媒体路径',()=>{
@@ -34,8 +34,8 @@ test('Pages 产物无数据库和私有文件，内置资源完整',()=>{
  for(const file of ['.nojekyll','feed.xml','admin.js','content.json','cloud.js','publisher.js','hosting.js','sound/0.wav','sound/1.wav','sound/2.wav']){
    assert.ok(existsSync(new URL(file,docs)))
  }
- for(const file of ['app.js','ui.js','admin.js','cloud.js','publisher.js','model.js','rules.js','map.js','carousel.js','paths.js','style.css']){
-   assert.equal(readFileSync(new URL(file,docs),'utf8').replaceAll('.js?v=2', '.js'),readFileSync(new URL('../public/'+file,import.meta.url),'utf8'))
+ for(const file of ['app.js','ui.js','admin.js','cloud.js','publisher.js','model.js','rules.js','map.js','motion.js','carousel.js','paths.js','style.css']){
+   assert.equal(readFileSync(new URL(file,docs),'utf8').replaceAll('.js?v=3', '.js'),readFileSync(new URL('../public/'+file,import.meta.url),'utf8'))
  }
 })
 

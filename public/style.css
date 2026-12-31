@@ -78,12 +78,22 @@ small,.sub,time{font-size:12px;color:var(--muted)}
 .planet,.intro{position:absolute;text-align:center;color:var(--accent)}
 .planet{width:70vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 27%,color-mix(in srgb,var(--bg) 96%,var(--accent)),color-mix(in srgb,var(--bg) 78%,var(--accent)) 60%);box-shadow:0 0 100px 32px var(--pink)}
 .planet:before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--scene,none) center/cover;opacity:.14}
-.planet i{position:absolute;inset:16% -19%;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);border-radius:50%;animation:orbit 22s ease-in-out infinite alternate;transform:rotate(24deg)}
-.planet i:nth-child(2){inset:15% -15%;animation:orbit2 17s ease-in-out infinite alternate}
-.planet i:nth-child(3){inset:-11% -76%;opacity:.38;transform:rotate(-11deg);animation:outer 38s infinite linear}
-@keyframes orbit{50%{transform:rotate(35deg) scaleX(.93)}to{transform:rotate(15deg) scaleX(1.22)}}
-@keyframes orbit2{50%{transform:rotate(25deg) scaleX(1.25)}to{transform:rotate(10deg) scale(.95,1.15)}}
-@keyframes outer{50%{transform:rotate(-32deg) scaleX(1.5)}}
+.planet i{position:absolute;inset:16% -19%;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);border-radius:50%;animation:orbit 10s ease-in-out -2s infinite;transform:rotate(24deg)}
+.planet i:nth-child(2){inset:15% -15%;animation:orbit2 8s ease-in-out -5s infinite}
+.planet i:nth-child(3){inset:-11% -76%;opacity:.38;transform:rotate(-11deg);animation:outer 10s ease-in-out -4s infinite alternate}
+@keyframes orbit{
+ 0%,100%{transform:rotate(-16deg) scale(1.14,.85);opacity:.5}
+ 48%{transform:rotate(26deg) scale(1.44,1.14);opacity:.9}
+ 72%{transform:rotate(15deg) scale(1.32,1.06);opacity:.7}
+}
+@keyframes orbit2{
+ 0%,100%{transform:rotate(26deg) scale(1.1,.92);opacity:.45}
+ 55%{transform:rotate(-18deg) scale(1.55,1.08);opacity:.8}
+}
+@keyframes outer{
+ from{transform:rotate(-18deg) scaleX(1.05)}
+ to{transform:rotate(20deg) scaleX(1.24)}
+}
 .intro{max-width:min(480px,80vw);padding-top:4px}
 .greeting{width:fit-content;margin:auto;font-size:12px;height:36px;gap:5px;border-radius:30px;color:color-mix(in srgb,var(--accent) 83%,transparent);padding:4px 8px 4px 12px;background:var(--pink);box-shadow:0 4px 20px var(--pink)}
 .greeting span{font-size:22px;transform-origin:bottom right;animation:wave 3s infinite}
@@ -159,15 +169,15 @@ aside>.pager,aside>.pill{position:absolute;bottom:24px;left:0}
 .pager{gap:6px;flex-wrap:wrap}
 .pager a:not(.hot){width:28px;min-height:28px}
 .cover{position:relative;overflow:hidden;background:color-mix(in srgb,var(--tone) 52%,#0e1114);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow);transition:.35s;min-width:0}
-.cover:hover{transform:translateY(-6px)}
 .photo{display:block;position:relative;overflow:hidden;height:min(28.125vw,445px)}
-.photo img{width:100%;height:100%;transition:.55s}
-.enter-card{position:absolute;inset:0;z-index:1;display:grid;place-items:center;opacity:0;background:#0c0d164f;transition:opacity .32s}
-.enter-card svg{width:56px;height:56px;padding:14px;border-radius:50%;backdrop-filter:blur(14px);background:#ffffff2b;translate:-10px;transition:.3s}
-.badges,.chips{z-index:2}
-@media(hover:hover){.cover:hover .enter-card,.photo:focus-visible .enter-card{opacity:1}
-.cover:hover .enter-card svg,.photo:focus-visible .enter-card svg{translate:0}
-.cover:hover .photo img{transform:scale(1.06);filter:brightness(.76)}}
+.photo img{width:100%;height:100%}
+.enter-card{position:absolute;inset:0;z-index:1;display:grid;place-items:center;opacity:0;pointer-events:none;color:white;transition:opacity .3s}
+.enter-card svg{width:48px;height:48px;padding:10px;border-radius:50%;backdrop-filter:blur(14px);background:#ffffff1c;stroke-width:3;scale:1.5;transition:scale .3s}
+.badges,.chips,.spot-copy{z-index:2}
+:is(.photo,.spot-image):focus-visible{outline-offset:-4px;outline-color:white}
+:is(.photo,.spot-image):focus-visible .enter-card{opacity:1}
+:is(.photo,.spot-image):focus-visible .enter-card svg{scale:1}
+:is(.photo,.spot-image):focus-visible img{filter:brightness(.35)}
 .photo:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 43%,color-mix(in srgb,var(--tone) 52%,#0e1114))}
 .badges,.chips{position:absolute;left:6px;right:6px;font-size:12px}
 .badges{top:6px}
@@ -178,9 +188,20 @@ aside>.pager,aside>.pill{position:absolute;bottom:24px;left:0}
 .chips{text-align:center;bottom:85px;opacity:.65;word-spacing:5px}
 .cover a:hover,.meta a:hover,.meta button:hover{color:white}
 .caption{border-top:1px solid #ffffff1c;display:grid;place-items:center;text-align:center;height:72px;padding:9px 16px}
-.caption b,.cover:hover .caption span{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.6}
-.caption span,.cover:hover .caption b{display:none}
-.caption span{font-size:13px;opacity:.82}
+.caption b,.caption span{grid-area:1/1;display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.6;transition:opacity .24s,translate .32s}
+.caption span{font-size:13px;opacity:0;visibility:hidden}
+.caption:focus-visible{outline-offset:-4px;outline-color:white}
+.caption:focus-visible b{opacity:0}
+.caption:focus-visible span{opacity:.9;visibility:visible}
+@media(hover:hover) and (pointer:fine) and (min-width:901px){
+ :is(.photo,.spot-image)>img{transform:scale(1.1);transition:transform .5s,filter .5s,translate .28s ease-out}
+ :is(.photo,.spot-image):hover .enter-card{opacity:1}
+ :is(.photo,.spot-image):hover .enter-card svg{scale:1}
+ :is(.photo,.spot-image):hover img{transform:scale(1.2);filter:brightness(.3)}
+ .caption span{visibility:visible;translate:0 7px}
+ .caption:is(:hover,:focus-visible) span{opacity:.86;translate:none}
+ .caption:is(:hover,:focus-visible) b{opacity:0;translate:0 -7px}
+}
 .outline{font-size:36px;line-height:1.18;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--ink) 37%,transparent);margin-bottom:-10px;padding-left:4px}
 .outline>a:hover{color:var(--accent);-webkit-text-stroke:0}
 .columns{columns:2;column-gap:24px}
@@ -389,7 +410,6 @@ body:has(.horizon) #head{color:white}
 .captcha{margin-right:auto}
 .heading{margin:64px 0 22px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 
 .admin main{padding:36px 0}
@@ -568,7 +588,6 @@ body.index main{overflow:clip}
 .spot{position:relative;flex:0 0 min(360px,calc(100vw - 2 * var(--pad)));scroll-snap-align:start;isolation:isolate;border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:color-mix(in srgb,var(--tone) 46%,#111);color:#fff}
 .spot-image,.spot-image:after,.spot-image>img{position:absolute;inset:0;width:100%;height:100%}
 .spot-image:after{content:"";background:linear-gradient(transparent 29%,color-mix(in srgb,var(--tone) 40%,#121212) 70%);box-shadow:inset 0 0 70px #0006}
-.spot-image:hover .enter-card{opacity:1;color:white}
 .spot-copy{position:absolute;left:18px;right:18px;bottom:18px}
 .spot-copy .pill{background:#ffffff15;color:#fffb;backdrop-filter:blur(14px);gap:9px}
 .spot-copy b,.spot-copy p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -644,3 +663,60 @@ body.index main{overflow:clip}
 .prose figure img{border-radius:16px;max-width:100%}
 .prose figcaption{font-size:13px;color:var(--muted)}
 #publish-status a{margin-left:8px;text-decoration:underline}
+
+/* Navigation never waits on an animation or a timer. Keep the main surface
+   visible while the data request is in flight, including on direct visits. */
+main:empty:after{content:"正在加载…";display:block;text-align:center;padding-top:42svh;color:var(--muted);font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+ /* A quiet exit keeps the old page readable if the network stalls. */
+ body.departing main{animation:depart 1s ease-out}
+ @keyframes depart{18%,60%{opacity:.78}}
+ main:empty:after{animation:wait-data .18s .15s backwards}
+ @keyframes wait-data{from{opacity:0}}
+ body.departing:after,body:has(main:empty):after{content:"";position:fixed;inset:0 0 auto;height:2px;pointer-events:none;z-index:90;background:var(--accent);transform-origin:left;animation:progress-line 1.6s both}
+ @keyframes progress-line{from{scale:0 1}30%{scale:.78 1}75%{opacity:1}to{scale:1;opacity:0}}
+
+ /* Use individual transform properties to preserve skewed type and the
+    fixed/sticky geometry of the header, category navigation and player. */
+ :root{--entry-ease:cubic-bezier(.6,.1,0,1)}
+ @keyframes float-in{from{opacity:.16;translate:var(--from-x,0px) var(--from-y,14px)}}
+ @keyframes card-in{from{opacity:.18;translate:0 16px;scale:.98}}
+ @keyframes sky-in{from{opacity:.35;scale:.94}}
+ .planet{animation:sky-in .85s ease-out;transition:translate .55s ease-out;pointer-events:none}
+ .intro :where(.greeting,h1,p),.controls,.posthead>*,.paper>.reading>:first-child,.authorhero h1{
+   animation:float-in .5s var(--entry-ease) backwards
+ }
+ .intro h1,.posthead h1{--from-y:1em;animation-delay:45ms}
+ .intro p,.posthead p{animation-delay:105ms}
+ .controls,.posthead .meta{animation-delay:155ms}
+ .paper>.reading>:first-child{animation-delay:180ms}
+ .post:before{animation:cover-in .8s ease-out}
+ @keyframes cover-in{from{opacity:.24;scale:1.08}}
+ .split aside>div>:where(.sideTitle,p,nav),aside>.pager{
+   --from-x:14px;--from-y:0px;animation:float-in .7s var(--entry-ease) backwards
+ }
+ .split aside>div>.sideTitle{--from-x:32px}
+ .split aside>div>p{animation-delay:45ms}
+ .split aside>div>nav,aside>.pager{animation-delay:90ms}
+ .rise-card{animation:card-in .5s var(--entry-ease) var(--delay,0s) backwards}
+ .rise-card:focus-within,.intro:focus-within>*,.split aside>div>nav:focus-within{animation-duration:0s;animation-delay:0s}
+ @media(min-width:901px){
+   .group.on .dropdown,.themes:not([hidden]){animation:menu-in .28s ease-out;transform-origin:top center}
+   @keyframes menu-in{from{opacity:.2;translate:0 -6px;scale:.985}}
+   .sidelinks>a:before,.navitem .ico,.tools button .ico{transition:scale .28s,rotate .38s,translate .28s}
+   .sidelinks>a:is(:hover,:focus-visible):before{scale:1.65}
+   .navitem>a:is(:hover,:focus-visible) .ico:first-child{rotate:-10deg;scale:1.12}
+   .tools button:is(:hover,:focus-visible) .icon-sun{rotate:45deg}
+   .navitem>a:is(:hover,:focus-visible) .icon-next{translate:3px 0}
+ }
+ @media(max-width:900px){
+   .split aside>div>.sideTitle{--from-x:12px}
+   .intro h1,.posthead h1{--from-y:16px}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ :is(.photo,.spot-image)>img,:is(.photo,.spot-image):hover img,.record:hover img{transform:none;scale:none}
+ :is(.mini,.rss,.info,.friend,.hot,.emojis button):hover{transform:none}
+ .caption :is(b,span){translate:none!important}
+}

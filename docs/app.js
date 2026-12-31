@@ -1,7 +1,9 @@
-import {site,localPath,asset,demo} from './paths.js?v=2'
-import {slideOffset,nearestSlide} from './carousel.js?v=2'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=2'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=2'
+import {base} from './hosting.js?v=3'
+import {initMotion,reduced,scrollBehavior} from './motion.js?v=3'
+import {site,localPath,asset,demo} from './paths.js?v=3'
+import {slideOffset,nearestSlide} from './carousel.js?v=3'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=3'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=3'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -101,7 +103,7 @@ function home(){
  ${sectionHeading('OUR MIND','走心评论')}<div class="grid">${mindCards(featured().slice(0,6))}</div><div class="center">${a('/mindful/','＋ 更多走心评论','pill')} ${a('/board/','留下温度不虚此行','pill hot')}</div>
  ${sectionHeading('OUR TIME','共赴十年之约')}<div class="ten">${e(S.since)} <progress value="${progress}" max="100"></progress> ${progress}%</div></div>`
 }
-let slide=0,playing,homeHTML
+let slide=0,playing,homeHTML,cardObserver
 function goSlide(i){
  const list=moments.slice(0,4)
  slide=(Number(i)+list.length+1)%(list.length+1)
@@ -111,15 +113,26 @@ function goSlide(i){
  $$('.dots button').forEach((b,j)=>b.classList.toggle('active',slide===j))
 }
 function recent(friend=false){
+ if(cardObserver)for(const tile of $$('.recent > .tile'))cardObserver.unobserve(tile)
  const list=posts.slice(0,9)
  $('#recent').innerHTML='<div class="recent">'+(friend?feedCards(feeds.slice(0,9),true):list.map(r=>{const c=byId(r.category);return `<article class="tile mini" style="--tone:${r.color}"><div class="line">${link(catPath(c),icon(r.kind,15)+e(c.name))}<small>${date(r)}</small>${link(urlOf(r),icon('open',14))}</div>${link(urlOf(r),`<div><b>${e(r.title)}</b><p>${e(r.summary)}</p></div>${pic(r.cover,r.title)}`,'excerpt')}</article>`}).join('')||empty)+'</div><div class="center">'+(friend?a('/friends/','＋ 查看友链页面','pill'):a('/archive/','＋ 查看文章归档','pill'))+'</div>'
+ if(cardObserver&&!reduced.matches)for(const tile of $$('.recent > .tile'))cardObserver.observe(tile)
  $$('.tabs button').forEach((b,i)=>b.classList.toggle('active',i===Number(friend)))
 }
 function initHome(){
  homeHTML=$('.intro').innerHTML;recent();initShowcase()
  let n=0
  function tick(){if(!moments.length)return;const m=moments[n++%moments.length];$('.ticker').innerHTML=link(urlOf(m),avatar()+e(S.author)+'<span>'+e(m.body)+'</span><time>'+date(m)+'</time>')}
- tick();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(tick,5200)
+ tick()
+ let timer
+ function changeTicker(){
+   clearInterval(timer)
+   if(!reduced.matches)timer=setInterval(()=>{
+     if(!document.hidden&&!$('.ticker').matches(':hover,:focus-within'))tick()
+   },5200)
+ }
+ changeTicker()
+ reduced.addEventListener?.('change',changeTicker)
 }
 function route(){
  if(!key&&!query.has('s'))return home()
@@ -174,13 +187,13 @@ async function act(b){
  if(cmd==='next'||cmd==='prev')goSlide(slide+(cmd==='next'?1:-1))
  if(cmd==='play'){
  if(playing){clearInterval(playing);playing=null;b.innerHTML=icon('play');b.ariaLabel=b.title='自动轮播'}
- else{goSlide(slide+1);playing=setInterval(()=>goSlide(slide+1),5000);b.innerHTML=icon('pause');b.ariaLabel=b.title='暂停轮播'}
+ else{goSlide(slide+1);playing=setInterval(()=>{if(!document.hidden&&!$('.intro').matches(':focus-within'))goSlide(slide+1)},5000);b.innerHTML=icon('pause');b.ariaLabel=b.title='暂停轮播'}
  }
  if(['site','friends'].includes(cmd))recent(cmd==='friends')
  if(['profile','activity'].includes(cmd)){
  $('#activity').hidden=cmd==='profile';$('#profile').hidden=cmd!=='profile'
  $$('.authorbody button').forEach(el=>el.classList.toggle('active',el===b))
- $('.authorbody').scrollIntoView({behavior:'smooth'})
+ $('.authorbody').scrollIntoView({behavior:scrollBehavior()})
  }
  if(cmd==='apply'){
  modal(`<h2>添加友链</h2><p>提交后由本站管理员审核。</p><form class="apply" data-public="apply"><input placeholder="站点名称" name="name" required maxlength="40"><input placeholder="https://…" name="url" required type="url"><textarea name="description" placeholder="简单介绍一下你的站点"></textarea>${challenge()}<button class="pill hot">提交申请</button></form>`)
@@ -208,7 +221,7 @@ async function act(b){
  if(['forward','back','index'].includes(cmd)){
  const rail=$('.rail',b.closest('.gallery')),step=rail.children[1].offsetLeft-rail.children[0].offsetLeft,n=rail.children.length
  const i=arg?Number(arg):(Math.round(rail.scrollLeft/step)+n+(cmd==='forward'?1:-1))%n
- rail.scrollTo({left:i*step,behavior:'smooth'})
+ rail.scrollTo({left:i*step,behavior:scrollBehavior()})
  }
  if(cmd==='zoom'){
  const list=split(byId(arg).gallery),i=Number(index),n=list.length
@@ -235,21 +248,29 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=2')
-   const {admin}=await import('./admin.js?v=2')
+   const {login}=await import('./cloud.js?v=3')
+   const {admin}=await import('./admin.js?v=3')
    login(admin)
    return
  }
  rows=(await api('data')).map(displayRecord);S=byId(1);root.style.setProperty('--accent',S.accent)
- if(demo)window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
- if(key==='admin'){const {admin}=await import('./admin.js?v=2');return admin()}
+ if(demo)window.addEventListener('pageshow',async ev=>{
+   if(!ev.persisted)return
+   // Keep the restored scroll position and controls when content is unchanged.
+   try{
+     const latest=(await api('data')).map(displayRecord)
+     if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
+   }catch{/* Keep the restored document available when offline. */}
+ })
+ if(key==='admin'){const {admin}=await import('./admin.js?v=3');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
  document.title=(title||S.tagline)+' – '+S.name
  if($('.hero'))initHome()
+ cardObserver=initMotion(main,base)
  if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=2')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if($('#map'))(await import('./map.js?v=3')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))
@@ -262,7 +283,13 @@ async function start(){
  })
  document.addEventListener('submit',ev=>{if(ev.target.dataset.public){ev.preventDefault();submit(ev.target)}})
  document.addEventListener('keydown',ev=>{
- if(ev.key==='Escape')shut()
+ if(ev.key==='Escape'){
+   const trigger=ev.target.closest('.dropdown')?.closest('.group')?.querySelector('button')
+   const mobile=$('#nav').classList.contains('expanded')
+   shut()
+   if(mobile)$('[data-do="nav"]').focus()
+   else trigger?.focus()
+ }
  if(ev.key==='/'&&!/input|textarea|select/i.test(ev.target.tagName)&&!$('dialog').open){ev.preventDefault();if(!panelOpen)$('[data-do="panel"]').click();$('.panel input').focus()}
  if($('dialog.lightbox[open]')&&['ArrowLeft','ArrowRight'].includes(ev.key))$('dialog [aria-label="'+(ev.key==='ArrowLeft'?'上一张':'下一张')+'"]')?.click()
  })
@@ -530,7 +557,6 @@ function initShowcase(){
    const original=[...rail.children]
    let timer
    const narrow=matchMedia('(max-width:680px)')
-   const reduce=matchMedia('(prefers-reduced-motion:reduce)')
    let selected=0
    function highlight(){
      const cards=[...rail.children]
@@ -544,11 +570,11 @@ function initShowcase(){
      const n=original.length,start=(i+n)%n
      if(narrow.matches){
        if(rail.firstElementChild!==original[0])rail.replaceChildren(...original)
-       rail.scrollTo({left:slideOffset(original,start),behavior:instant||reduce.matches?'instant':'smooth'})
+       rail.scrollTo({left:slideOffset(original,start),behavior:instant?'instant':scrollBehavior()})
      }else{
        rail.replaceChildren(...original.slice(start),...original.slice(0,start))
        rail.scrollLeft=0
-       if(!instant&&!reduce.matches)
+       if(!instant&&!reduced.matches&&rail.animate)
          rail.animate([{opacity:.65,transform:'translateX(12px)'},{opacity:1,transform:'none'}],{duration:320})
      }
      highlight()
@@ -560,7 +586,7 @@ function initShowcase(){
    $('[data-do=spot-prev]',section).onclick=()=>step(-1)
    auto.onclick=()=>{
      if(timer){clearInterval(timer);timer=null}
-     else{step(1);timer=setInterval(()=>{if(!document.hidden&&section.getBoundingClientRect().bottom>0&&section.getBoundingClientRect().top<innerHeight)step(1)},4200)}
+     else{step(1);timer=setInterval(()=>{if(!document.hidden&&!rail.matches(':focus-within')&&section.getBoundingClientRect().bottom>0&&section.getBoundingClientRect().top<innerHeight)step(1)},4200)}
      auto.ariaLabel=auto.title=timer?'暂停轮播':'自动轮播'
      auto.innerHTML=icon(timer?'pause':'play')
    }
