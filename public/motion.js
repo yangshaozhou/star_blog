@@ -64,6 +64,45 @@ export function trackPointer(root){
  reduced.addEventListener('change',clear)
 }
 
+// Match view(block 72px 0px), from first contact at the bottom edge
+// to the midpoint of the viewport below the header. Never measure a
+// transformed word: its changing height would feed back into its progress.
+export function wordProgress(top,height,viewport){
+ const distance=(viewport-72+height)/2
+ return distance>0?Math.min(1,Math.max(0,(viewport-top)/distance)):1
+}
+
+export function trackWords(root){
+ if(window.CSS?.supports('animation-timeline:view(block 72px 0px)')&&
+    window.CSS.supports('animation-range:cover 0% contain 50%'))return
+ const words=[...root.querySelectorAll('.group-title>span,.index .heading>small')]
+ if(!words.length)return
+ let frame=0
+ function update(){
+   frame=0
+   if(reduced.matches)return
+   const delays=words.map(word=>{
+     const parent=word.offsetParent
+     if(!parent)return '-1s'
+     const top=parent.getBoundingClientRect().top+word.offsetTop
+     const progress=wordProgress(top,word.offsetHeight,innerHeight)
+     return (-progress).toFixed(5)+'s'
+   })
+   words.forEach((word,i)=>{
+     if(word.style.getPropertyValue('--word-delay')!==delays[i])
+       word.style.setProperty('--word-delay',delays[i])
+   })
+ }
+ function schedule(){
+   if(!frame&&!reduced.matches)frame=requestAnimationFrame(update)
+ }
+ window.addEventListener('scroll',schedule,{passive:true})
+ window.addEventListener('resize',schedule)
+ window.addEventListener('pageshow',schedule)
+ reduced.addEventListener('change',schedule)
+ update()
+}
+
 export function revealCards(root){
  // No pre-hidden elements. A missed intersection can never hide a link.
  if(reduced.matches||!window.IntersectionObserver)return
@@ -82,7 +121,7 @@ export function revealCards(root){
  },{rootMargin:'24px 0px'})
  // Seed the first viewport before paint to avoid a full-opacity frame followed
  // by a fade. Limit the layout read to the leading batch, then do all writes.
- const items=[...root.querySelectorAll('.grid > .cover,.grid > .tile,.grid > .record,.spot,.group-title,.heading,#comments > .comment,.recent > .tile')]
+ const items=[...root.querySelectorAll('.grid > .cover,.grid > .tile,.grid > .record,.spot,.group-title>h2,.group-title>p,.heading>h2,#comments > .comment,.recent > .tile')]
  const first=items.slice(0,10).filter(item=>{
    const box=item.getBoundingClientRect()
    return box.bottom>0&&box.top<innerHeight&&box.right>0&&box.left<innerWidth

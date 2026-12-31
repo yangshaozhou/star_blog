@@ -19,7 +19,7 @@ const frames=[...document.querySelectorAll('iframe')]
 const out=document.querySelector('output')
 window.addEventListener('load',async()=>{
  try{
-  const motion=await import('/star_blog/motion.js?v=7')
+  const motion=await import('/star_blog/motion.js?v=8')
   for(let i=0;i<60&&frames.some(f=>!f.contentDocument.querySelector('main h1'));i++){
     await new Promise(resolve=>setTimeout(resolve,25))
   }
@@ -32,6 +32,10 @@ window.addEventListener('load',async()=>{
    return [w.matchMedia('(prefers-reduced-motion: reduce)').matches,css.animationName,css.transitionDuration,w.getComputedStyle(title).animationName,d.querySelectorAll('.rise-card').length,d.documentElement.scrollWidth<=w.innerWidth]
   })
   const w=frames[0].contentWindow,d=w.document
+  const word=d.querySelector('.group-title>span')
+  const style=w.getComputedStyle(word)
+  const zoom=[style.animationName,style.animationTimeline,style.pointerEvents,
+    [...d.querySelectorAll('.group-title>span,.heading>small')].every(x=>w.getComputedStyle(x).animationName===style.animationName)]
   const trigger=d.querySelector('.ticker-trigger'),panel=d.querySelector('.moment-popover')
   // Check hit testing on the very first frame, before the visual clip
   // reaches the first row. Repeat with more space below than above.
@@ -84,7 +88,7 @@ window.addEventListener('load',async()=>{
   }
   d.querySelector('.actions [data-do=next]').click()
   const restored=!d.querySelector('.ticker').hidden&&!d.querySelector('.intro').inert&&!d.querySelector('.feature-frame.current')
-  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker,slides,glass,restored})
+  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker,slides,glass,restored,zoom})
  }catch(e){out.textContent=e.message}
 })
 </script>`
@@ -105,7 +109,10 @@ try{
    const {stdout}=await promisify(execFile)(chrome,args,{timeout:35000,maxBuffer:1024*1024})
    const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
    console.log(reduced?'Reduced motion:':'Default motion:',result)
-   const {motion,ticker,slides,glass,restored}=JSON.parse(result)
+   const {motion,ticker,slides,glass,restored,zoom}=JSON.parse(result)
+   assert.equal(zoom[0],reduced?'none':'word-zoom')
+   assert.deepEqual(zoom.slice(2),['none',true])
+   if(!reduced)assert.match(zoom[1],/^view\(|^auto$/)
    assert.ok(glass.length>0)
    for(const preview of glass)assert.deepEqual(preview,Array(9).fill(true))
    assert.equal(restored,true)

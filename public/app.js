@@ -1,5 +1,5 @@
 import {base} from './hosting.js'
-import {initMotion,reduced,scrollBehavior} from './motion.js'
+import {initMotion,reduced,scrollBehavior,trackWords} from './motion.js'
 import {site,localPath,asset,demo} from './paths.js'
 import {leadPosts,slideOffset,nearestSlide} from './carousel.js'
 import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js'
@@ -334,7 +334,7 @@ function initTicker(){
  return close
 }
 function initHome(){
- recent();initShowcase();closeTicker=initTicker();initReaders()
+ recent();initShowcase();closeTicker=initTicker();initReaders();trackWords(main)
  const hero=$('.hero')
  let touch
  hero.addEventListener('touchstart',ev=>{touch=ev.touches.length===1?ev.touches[0]:null},{passive:true})
@@ -742,7 +742,7 @@ function showcase(){
  <div class="pill">${icon('calendar',12)} ${date(r)} ${demo?'':icon('eye',13)+' '+r.views+'°'} ${link(urlOf(r)+'#comments',icon('comment',12)+' '+forPost(r.id).length+'条')} ${link(urlOf(r),icon('open',14))}</div>
  ${link(urlOf(r),'<b>'+e(r.title)+'</b><p>'+e(r.summary||r.body)+'</p>')}</div></article>`).join('')
  return `<section class="feature-group" id="featured-${c.id}" aria-label="${e(c.name)}">
- <div class="group-title"><span aria-hidden="true">${e(c.slug.toUpperCase())}</span><h2>${a(catPath(c),c.name)}</h2><p>${e(c.description)}</p></div>
+ <div class="group-title"><span aria-hidden="true" style="--letters:${Math.max(5,c.slug.length)}">${e(c.slug.toUpperCase())}</span><h2>${a(catPath(c),c.name)}</h2><p>${e(c.description)}</p></div>
  <div class="spot-list">${items}</div>
  ${list.length>1?`<div class="spot-controls"><div class="pill">${list.map((_,i)=>`<button aria-label="第 ${i+1} 张" data-spot="${i}"></button>`).join('')}</div>
  ${btn('spot-prev','上一张','prev')}${btn('spot-next','下一张','next')}${btn('spot-auto','自动轮播','play')}</div>`:''}</section>`

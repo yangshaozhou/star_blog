@@ -1,9 +1,9 @@
-import {base} from './hosting.js?v=7'
-import {initMotion,reduced,scrollBehavior} from './motion.js?v=7'
-import {site,localPath,asset,demo} from './paths.js?v=7'
-import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=7'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=7'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=7'
+import {base} from './hosting.js?v=8'
+import {initMotion,reduced,scrollBehavior,trackWords} from './motion.js?v=8'
+import {site,localPath,asset,demo} from './paths.js?v=8'
+import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=8'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=8'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=8'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -334,7 +334,7 @@ function initTicker(){
  return close
 }
 function initHome(){
- recent();initShowcase();closeTicker=initTicker();initReaders()
+ recent();initShowcase();closeTicker=initTicker();initReaders();trackWords(main)
  const hero=$('.hero')
  let touch
  hero.addEventListener('touchstart',ev=>{touch=ev.touches.length===1?ev.touches[0]:null},{passive:true})
@@ -460,8 +460,8 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=7')
-   const {admin}=await import('./admin.js?v=7')
+   const {login}=await import('./cloud.js?v=8')
+   const {admin}=await import('./admin.js?v=8')
    login(admin)
    return
  }
@@ -474,7 +474,7 @@ async function start(){
      if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
    }catch{/* Keep the restored document available when offline. */}
  })
- if(key==='admin'){const {admin}=await import('./admin.js?v=7');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=8');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
@@ -482,7 +482,7 @@ async function start(){
  if($('.hero'))initHome()
  cardObserver=initMotion(main,base)
  if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=7')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if($('#map'))(await import('./map.js?v=8')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))
@@ -742,7 +742,7 @@ function showcase(){
  <div class="pill">${icon('calendar',12)} ${date(r)} ${demo?'':icon('eye',13)+' '+r.views+'°'} ${link(urlOf(r)+'#comments',icon('comment',12)+' '+forPost(r.id).length+'条')} ${link(urlOf(r),icon('open',14))}</div>
  ${link(urlOf(r),'<b>'+e(r.title)+'</b><p>'+e(r.summary||r.body)+'</p>')}</div></article>`).join('')
  return `<section class="feature-group" id="featured-${c.id}" aria-label="${e(c.name)}">
- <div class="group-title"><span aria-hidden="true">${e(c.slug.toUpperCase())}</span><h2>${a(catPath(c),c.name)}</h2><p>${e(c.description)}</p></div>
+ <div class="group-title"><span aria-hidden="true" style="--letters:${Math.max(5,c.slug.length)}">${e(c.slug.toUpperCase())}</span><h2>${a(catPath(c),c.name)}</h2><p>${e(c.description)}</p></div>
  <div class="spot-list">${items}</div>
  ${list.length>1?`<div class="spot-controls"><div class="pill">${list.map((_,i)=>`<button aria-label="第 ${i+1} 张" data-spot="${i}"></button>`).join('')}</div>
  ${btn('spot-prev','上一张','prev')}${btn('spot-next','下一张','next')}${btn('spot-auto','自动轮播','play')}</div>`:''}</section>`

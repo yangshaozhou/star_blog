@@ -636,8 +636,40 @@ body.index main{overflow:clip}
 .feature-group{padding:130px 0 48px;position:relative;text-align:center;scroll-margin-top:-68px}
 .feature-group:first-of-type{padding-top:48px;scroll-margin-top:0}
 .feature-group:after{content:"";position:absolute;inset:0 calc((100% - 100vw)/2);border-radius:50% / 28px;box-shadow:inset 0 -14px 26px -18px #1111;pointer-events:none}
-.group-title{position:relative;margin-bottom:32px}
-.group-title>span{font:bold clamp(94px,18vw,256px)/1 Arial,sans-serif;position:absolute;color:var(--accent);opacity:.065;inset:50% 0 auto;transform:translateY(-50%);white-space:nowrap;pointer-events:none;overflow:hidden}
+/* Only the decorative lettering scales. Its untransformed line box is
+   centred on the category name and supplies the scroll timeline. */
+.group-title{position:relative;isolation:isolate;margin-bottom:32px}
+.group-title>span{
+ position:absolute;inset:0;margin:auto;width:max-content;max-width:100%;height:1em;
+ font:600 min(320px,100vw / var(--letters,5))/1 Arial,sans-serif;letter-spacing:-.035em;
+ white-space:nowrap;overflow:hidden;color:var(--accent);opacity:.05;
+ pointer-events:none;user-select:none;z-index:-1
+}
+.index .heading{position:relative}
+.index .heading>small{
+ display:block;width:fit-content;margin-inline:auto;line-height:24px;font-weight:600;
+ opacity:.65;pointer-events:none
+}
+@keyframes word-zoom{
+ from{transform:scale(var(--start-size));transform-origin:50% 0;opacity:var(--start-alpha)}
+ to{transform:scale(1);transform-origin:50% 50%;opacity:var(--end-alpha)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .group-title>span{--start-size:3;--start-alpha:.1;--end-alpha:.05}
+ .index .heading>small{--start-size:4;--start-alpha:0;--end-alpha:.65}
+ .group-title>span,.index .heading>small{
+   /* Without view timelines JS scrubs this paused effect. Without JS the
+      negative delay leaves the text at its normal, readable size. */
+   animation:word-zoom 1s ease var(--word-delay,-1s) both paused
+ }
+ @supports (animation-timeline:view(block 72px 0px)) and (animation-range:cover 0% contain 50%){
+   .group-title>span,.index .heading>small{
+     animation:word-zoom auto ease both;
+     animation-timeline:view(block 72px 0px);
+     animation-range:cover 0% contain 50%
+   }
+ }
+}
 .group-title h2{color:var(--accent);font-size:20px;margin-bottom:9px}
 .group-title p{color:var(--muted);font-size:12px}
 .spot-list{display:flex;gap:16px;overflow-x:auto;position:relative;scrollbar-width:none;scroll-snap-type:x mandatory;margin-inline:calc((100% - 100vw)/2);padding-inline:calc((100vw - 100%)/2);scroll-padding-inline:max(var(--pad), (100vw - 1520px)/2);justify-content:safe center}
@@ -666,7 +698,6 @@ body.index main{overflow:clip}
  .spot-list{justify-content:flex-start;scroll-padding-inline:var(--pad);padding-inline:var(--pad);margin-inline:calc(-1 * var(--pad));overflow-anchor:none}.spot{scroll-snap-stop:always}
  #anchors div:not(.active)>a:first-child{font-size:0;padding:5px 10px}
  #anchors div:not(.active) span{font-size:14px;margin:0}
- .group-title>span{font-size:16vw}
 }
 
 
