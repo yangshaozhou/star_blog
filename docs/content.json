@@ -1256,6 +1256,13 @@
     }
   ],
   "lastId": 82442,
-  "media": [],
-  "lastMedia": 0
+  "media": [
+    {
+      "id": 1,
+      "mime": "image/jpeg",
+      "name": "草坡上的风.jpg",
+      "size": 65125
+    }
+  ],
+  "lastMedia": 1
 }
