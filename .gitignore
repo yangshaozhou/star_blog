@@ -1,0 +1,10 @@
+data/
+*.log
+.DS_Store
+*.pptx
+*.sqlite*
+*.db
+.env*
+dist/
+.pages-build/
+node_modules/
