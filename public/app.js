@@ -126,20 +126,21 @@ function ticker(){
  if(!list.length)return ''
  return `<div class="ticker">
  <button class="ticker-trigger" type="button" aria-expanded="false" aria-controls="moment-popover" aria-label="查看最近瞬间">${previewMoment(list[0])}</button>
- <section class="moment-popover glass" id="moment-popover" aria-label="最近瞬间" inert>
+ <section class="moment-popover" id="moment-popover" aria-label="最近瞬间" inert>
+ <div class="moment-surface glass">
  <ul class="moment-list">${list.map(m=>`<li>
  <div class="moment-meta">${avatar()}<b>${e(S.author)}</b><time>${date(m)}</time>
  <a href="${e(site(urlOf(m)))}" target="_blank" rel="noopener" aria-label="${date(m)} 查看瞬间详情（新标签页）" title="查看瞬间详情（新标签页）"><span>${e(m.mood)}</span>${icon('open',14)}</a></div>
  <p>${e(m.body)}</p></li>`).join('')}</ul>
  <div class="moment-foot">${a('/moment/','＋ 查看更多瞬间','pill')}<button type="button" class="round" aria-label="收起最近瞬间">×</button></div>
- </section></div>`
+ </div></section></div>`
 }
 function initTicker(){
  const root=$('.ticker')
  if(!root)return
  const trigger=$('.ticker-trigger',root),panel=$('.moment-popover',root),list=$('.moment-list',root)
  const items=latestMoments()
- let n=0,timer,leaveTimer,opened=false,originY=0
+ let n=0,timer,leaveTimer,opened=false,layoutFrame=0
  function resume(){
    clearInterval(timer)
    if(!opened&&!reduced.matches&&items.length>1)timer=setInterval(()=>{
@@ -148,18 +149,29 @@ function initTicker(){
      trigger.innerHTML=previewMoment(items[n])
    },5200)
  }
+ // Anchor the entire hit area to the capsule. The animated child never
+ // changes that area, even when the pointer outruns the reveal animation.
+ function fitAbove(){
+   layoutFrame=0
+   if(!opened)return
+   const box=trigger.getBoundingClientRect()
+   const top=Math.max(0,head.getBoundingClientRect().bottom)
+   if(box.bottom<=top||box.top>=innerHeight){close();return}
+   const room=Math.max(0,Math.floor(box.bottom-top))
+   panel.style.setProperty('--room',(room>150?room-8:room)+'px')
+   panel.classList.toggle('compact',room<=150)
+ }
+ function scheduleFit(){
+   if(opened&&!layoutFrame)layoutFrame=requestAnimationFrame(fitAbove)
+ }
  function open(keyboard=false){
    clearTimeout(leaveTimer)
    if(!opened){
      opened=true
      clearInterval(timer)
-     originY=scrollY
-     const box=trigger.getBoundingClientRect()
-     const above=box.bottom-72,below=innerHeight-box.top-10
-     // Keep the bottom edge under the pointer, including across the gap
-     // between the scrolling list and the fixed link to all moments.
-     panel.classList.toggle('below',above<below)
-     panel.style.setProperty('--room',Math.max(100,Math.max(above,below))+'px')
+     fitAbove()
+     if(!opened)return
+     $('.moment-surface',panel).scrollTop=0
      list.scrollTop=0
      panel.inert=false
      trigger.setAttribute('aria-expanded','true')
@@ -173,6 +185,8 @@ function initTicker(){
    clearTimeout(leaveTimer)
    if(!opened)return
    opened=false
+   cancelAnimationFrame(layoutFrame)
+   layoutFrame=0
    root.classList.remove('is-open')
    trigger.setAttribute('aria-expanded','false')
    if(restore)trigger.focus({preventScroll:true})
@@ -185,7 +199,7 @@ function initTicker(){
  }
  root.onpointerleave=ev=>{
    if(ev.pointerType==='mouse')leaveTimer=setTimeout(()=>{
-     if(!panel.querySelector(':focus-visible'))close()
+     if(!root.matches(':hover')&&!panel.querySelector(':focus-visible'))close()
    },140)
  }
  trigger.onclick=ev=>open(ev.detail===0)
@@ -198,9 +212,11 @@ function initTicker(){
  document.addEventListener('keydown',ev=>{
    if(opened&&ev.key==='Escape')close(root.contains(document.activeElement))
  })
- // Small focus-induced scrolls must not move a link out from under a click.
- window.addEventListener('scroll',()=>{if(opened&&Math.abs(scrollY-originY)>32)close()},{passive:true})
- window.addEventListener('resize',()=>{if(opened)close()})
+ window.addEventListener('scroll',scheduleFit,{passive:true})
+ window.addEventListener('resize',scheduleFit)
+ root.parentElement.addEventListener('animationend',ev=>{
+   if(ev.target===root.parentElement)scheduleFit()
+ })
  window.addEventListener('pagehide',()=>close())
  reduced.addEventListener('change',resume)
  resume()

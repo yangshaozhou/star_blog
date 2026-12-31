@@ -1,4 +1,4 @@
-import {models,required,split} from './model.js?v=4'
+import {models,required,split} from './model.js?v=5'
 export function check(ok,message='请求无效',status=400){if(!ok)throw Object.assign(new Error(message),{status})}
 const safeUrl=u=>/^\/(?![\/\\])[^\s\\]*$/.test(u)||(/^https?:\/\//i.test(u)&&URL.canParse(u))
 export function validate(type,input,all,id,mediaKind){

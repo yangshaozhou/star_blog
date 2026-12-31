@@ -1,7 +1,7 @@
 // The only allowed publication target is this repository's main branch.
 // The same transaction logic runs in Pages and the optional local gh bridge.
-import {check,validate} from './rules.js?v=4'
-import {esc} from './model.js?v=4'
+import {check,validate} from './rules.js?v=5'
+import {esc} from './model.js?v=5'
 
 export const repo='yangshaozhou/star_blog'
 export const online='https://yangshaozhou.github.io/star_blog/'

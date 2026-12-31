@@ -19,7 +19,7 @@ const frames=[...document.querySelectorAll('iframe')]
 const out=document.querySelector('output')
 window.addEventListener('load',async()=>{
  try{
-  const motion=await import('/star_blog/motion.js?v=4')
+  const motion=await import('/star_blog/motion.js?v=5')
   for(let i=0;i<60&&frames.some(f=>!f.contentDocument.querySelector('main h1'));i++){
     await new Promise(resolve=>setTimeout(resolve,25))
   }
@@ -31,7 +31,21 @@ window.addEventListener('load',async()=>{
    const css=w.getComputedStyle(element)
    return [w.matchMedia('(prefers-reduced-motion: reduce)').matches,css.animationName,css.transitionDuration,w.getComputedStyle(title).animationName,d.querySelectorAll('.rise-card').length,d.documentElement.scrollWidth<=w.innerWidth]
   })
-  out.textContent=JSON.stringify([motion.scrollBehavior(),...checks])
+  const w=frames[0].contentWindow,d=w.document
+  const trigger=d.querySelector('.ticker-trigger'),panel=d.querySelector('.moment-popover')
+  // Check hit testing on the very first frame, before the visual clip
+  // reaches the first row. Repeat with more space below than above.
+  const ticker=[]
+  for(const y of [0,400]){
+   w.scrollTo({top:y,behavior:'instant'})
+   const b=trigger.getBoundingClientRect()
+   trigger.click()
+   const p=panel.getBoundingClientRect()
+   const hit=d.elementFromPoint(p.left+p.width/2,p.top+22)
+   ticker.push([p.top<b.top,p.top>=63,Math.abs(p.bottom-b.bottom)<1,panel.contains(hit)])
+   panel.querySelector('button').click()
+  }
+  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker})
  }catch(e){out.textContent=e.message}
 })
 </script>`
@@ -44,10 +58,18 @@ const dir=mkdtempSync(join(import.meta.dirname,'scratch-chrome-'))
 try{
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
- const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-background-networking','--no-first-run','--no-default-browser-check','--disable-sync','--disable-extensions','--disable-component-update','--user-data-dir='+dir,'--force-prefers-reduced-motion','--virtual-time-budget=2500','--dump-dom','http://127.0.0.1:'+server.address().port+'/assert'],{timeout:35000,maxBuffer:1024*1024})
- const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
- console.log('Reduced motion:',result)
- assert.deepEqual(JSON.parse(result),['instant',...Array(3).fill([true,'none','0s','none',0,true])])
+ for(const reduced of [false,true]){
+   const args=['--headless','--disable-background-networking','--no-first-run','--no-default-browser-check',
+     '--disable-sync','--disable-extensions','--disable-component-update','--user-data-dir='+dir,'--window-size=1440,1000',
+     '--virtual-time-budget=2500','--dump-dom','http://127.0.0.1:'+server.address().port+'/assert']
+   if(reduced)args.unshift('--force-prefers-reduced-motion')
+   const {stdout}=await promisify(execFile)(chrome,args,{timeout:35000,maxBuffer:1024*1024})
+   const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
+   console.log(reduced?'Reduced motion:':'Default motion:',result)
+   const {motion,ticker}=JSON.parse(result)
+   assert.deepEqual(ticker,Array(2).fill([true,true,true,true]))
+   if(reduced)assert.deepEqual(motion,['instant',...Array(3).fill([true,'none','0s','none',0,true])])
+ }
 }finally{
  server.close()
  server.closeAllConnections()

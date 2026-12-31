@@ -14,8 +14,8 @@ test('Pages 首页、后台、文章和各类深链都有静态入口',()=>{
  }
  for(const path of routes){
    const html=readFileSync(new URL('.'+path+'index.html',docs),'utf8')
-   assert.ok(html.includes('src="'+base+'/app.js?v=4"'))
-   assert.ok(html.includes('href="'+base+'/style.css?v=4"'))
+   assert.ok(html.includes('src="'+base+'/app.js?v=5"'))
+   assert.ok(html.includes('href="'+base+'/style.css?v=5"'))
  }
 })
 test('新文章的浏览器路由、项目根路径、中文标签和媒体路径',()=>{
@@ -35,7 +35,7 @@ test('Pages 产物无数据库和私有文件，内置资源完整',()=>{
    assert.ok(existsSync(new URL(file,docs)))
  }
  for(const file of ['app.js','ui.js','admin.js','cloud.js','publisher.js','model.js','rules.js','map.js','motion.js','carousel.js','paths.js','style.css']){
-   assert.equal(readFileSync(new URL(file,docs),'utf8').replaceAll('.js?v=4', '.js'),readFileSync(new URL('../public/'+file,import.meta.url),'utf8'))
+   assert.equal(readFileSync(new URL(file,docs),'utf8').replaceAll('.js?v=5', '.js'),readFileSync(new URL('../public/'+file,import.meta.url),'utf8'))
  }
 })
 
