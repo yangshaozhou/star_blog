@@ -1,7 +1,9 @@
+import {asset,demo} from './paths.js'
 import {esc as e} from './model.js'
 export const $=(q,root=document)=>root.querySelector(q)
 export const $$=(q,root=document)=>[...root.querySelectorAll(q)]
 export async function api(path,data,method='POST'){
+ if(demo)return (await import('./demo.js')).request(path,data,method)
  const res=await fetch('/api/'+path,{method:data?method:'GET',headers:{'X-Blog':'local','Content-Type':data instanceof File?data.type:'application/json'},body:data instanceof File?data:JSON.stringify(data)})
  const obj=await res.json()
  if(!res.ok)throw Error(obj.error||'请求失败')
@@ -33,7 +35,7 @@ const paths={
  eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'}
 export const icon=(k,size=16)=>`<svg class="ico icon-${k}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${k==='menu'?6:2}" aria-hidden="true"><path d="${paths[k]||paths.book}"/></svg>`
 export const btn=(act,label,k,cls='round')=>`<button class="${cls}" data-do="${e(act)}" title="${e(label)}" aria-label="${e(label)}">${icon(k)}</button>`
-export const pic=(src,alt='',cls='')=>`<img loading="lazy" class="${cls}" src="${e(src||'/img/1.jpg')}" alt="${e(alt)}">`
+export const pic=(src,alt='',cls='')=>`<img loading="lazy" class="${cls}" src="${e(asset(src||'/img/1.jpg'))}" alt="${e(alt)}">`
 export const date=r=>r.date?.slice(0,10)||''
 export const time=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)
 

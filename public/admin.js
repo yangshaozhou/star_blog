@@ -1,3 +1,4 @@
+import {demo,site,asset} from './paths.js'
 import {displayRecord,models,required,esc as e,split} from './model.js'
 import {api,$,$$,pic,toast,time} from './ui.js'
 const labels={...Object.fromEntries(Object.entries(models).map(([k,[v]])=>[k,v])),media:'媒体库'}
@@ -9,7 +10,7 @@ export async function admin(){
  const of=t=>items.filter(r=>r.type===t).reverse()
  const load=async()=>{const data=await api('admin');items=data.items.map(displayRecord);media=data.media.map(m=>({...m,url:'/media/'+m.id}))}
  await load()
- $('main').innerHTML=`<div class="frame"><div class="line"><h2>内容管理</h2><a class="pill" href="/">返回博客 ↗</a></div><nav>${Object.entries(labels).map(([k,v])=>`<button class="pill" data-kind="${k}">${v}</button>`).join('')}</nav>
+ $('main').innerHTML=`<div class="frame"><div class="line"><h2>内容管理</h2><a class="pill" href="${site('/')}">返回博客 ↗</a></div>${demo?'<div class="demo-info"><div><b>后台演示</b><p>修改只保存在当前浏览器，可返回博客查看。不会公开发布或同步到其他设备，请勿输入真实个人资料。</p></div><button id="reset-demo" class="pill">恢复示例</button></div>':''}<nav>${Object.entries(labels).map(([k,v])=>`<button class="pill" data-kind="${k}">${v}</button>`).join('')}</nav>
  <div class="workspace"><section id="library"><div class="line"><input type="search" placeholder="查找标题、内容或 ID"><button id="new" class="pill hot">＋ 新建</button></div><div id="list"></div></section>
  <div class="editor-stack"><section id="editor" class="tile"></section><section id="rss-import" class="tile" hidden></section></div></div></div>`
  const editor=$('#editor'),filter=$('#library input')
@@ -37,7 +38,7 @@ export async function admin(){
  d.nextElementSibling.innerHTML=split(v).filter(v=>/^\/(media\/\d+|img\/[\w-]+\.jpg)$/.test(v)&&d.dataset.fmt.startsWith('image')).map(v=>pic(v)).join('')
  }
  function assets(){
- const html=(m,del)=>`<div>${m.mime.startsWith('image')?pic(m.url,m.name):''}<b>${e(m.name)}</b>${del?`<a href="${m.url}" target="_blank" rel="noopener">查看 ${m.url}</a> ${m.id?`<button type="button" data-remove="${m.id}">删除</button>`:''}`:''}</div>`
+ const html=(m,del)=>`<div>${m.mime.startsWith('image')?pic(m.url,m.name):''}<b>${e(m.name)}</b>${del?`<a href="${e(asset(m.url))}" target="_blank" rel="noopener">查看 ${m.url}</a> ${m.id?`<button type="button" data-remove="${m.id}">删除</button>`:''}`:''}</div>`
  if(type==='media'){$('.assets').innerHTML=[...media,...templates].map(m=>html(m,true)).join('');return}
  $$('details',editor).forEach(d=>{
  $('.assets',d).innerHTML=[...media,...templates].filter(m=>m.mime.startsWith(d.dataset.fmt.replace('images','image'))).map(m=>`<button type="button" data-pick="${m.url}" data-name="${e(m.name)}">${html(m,false)}</button>`).join('')
@@ -52,7 +53,7 @@ export async function admin(){
  }
  editing=r||{type,date:['page','record'].includes(type)?time().slice(0,10):time(),color:'#41665d',target:'0'}
  const url=({post:'/'+editing.id+'/',moment:'/moment/'+editing.id+'/',page:'/'+editing.slug+'/',category:'/category/'+editing.section+'/'+editing.slug+'/',settings:'/'})[type]
- editor.innerHTML=`<form><div class="line"><h2>${r?'编辑':'新建'}${labels[type]}</h2>${url&&r&&!r.draft?`<a class="pill" href="${url}" target="_blank" rel="noopener">查看 ↗</a>`:''}</div>
+ editor.innerHTML=`<form><div class="line"><h2>${r?'编辑':'新建'}${labels[type]}</h2>${url&&r&&!r.draft?`<a class="pill" href="${e(site(url))}" target="_blank" rel="noopener">查看 ↗</a>`:''}</div>
  <div class="editgrid">${Object.entries(models[type][1]).map(([k,s])=>field(k,s,editing)).join('')}</div>
  <div class="save"><button class="pill hot" type="submit">保存更改</button> ${r&&type!=='settings'?'<button type="button" class="pill" id="delete">删除</button>':''}</div></form>`
  assets();list()
@@ -74,6 +75,9 @@ export async function admin(){
  const b=ev.target.closest('button')
  if(!b)return
  const d=b.dataset
+ if(b.id==='reset-demo'&&demo&&confirm('清除这个浏览器中的演示修改和上传文件，恢复示例内容？')){
+   await api('demo-reset',{});dirty=false;localStorage.removeItem('own');location.reload();return
+ }
  if(b.id==='import'&&guard()){
    const file=$('#rss-import input').files[0]
    if(!file||file.size>2*1024*1024)throw Error('请选择 2 MiB 以内的订阅文件')

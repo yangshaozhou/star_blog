@@ -1,3 +1,4 @@
+import {site} from './paths.js'
 import {$,$$,modal} from './ui.js'
 import {esc} from './model.js'
 // Hand-drawn coastline sketches for an offline journal, without political boundaries.
@@ -55,7 +56,7 @@ export function mount(items,point){
  $$('[data-map]').forEach((el,i)=>el.classList.toggle('active',i===style))
  }
  function popup(list){
- modal('<h2>足迹</h2>'+list.map(r=>`<a class="tile info" href="/${r.type==='moment'?'moment/':''}${r.id}/"><b>${esc(r.place)}</b><p>${esc(r.title||r.body)} ↗</p></a>`).join(''))
+ modal('<h2>足迹</h2>'+list.map(r=>`<a class="tile info" href="${site('/'+(r.type==='moment'?'moment/':'')+r.id+'/')}"><b>${esc(r.place)}</b><p>${esc(r.title||r.body)} ↗</p></a>`).join(''))
  }
  function focus(r){x=+r.lon;y=+r.lat;z=2;draw()}
  const zoom=f=>{z=Math.min(8,Math.max(.28,z*f));draw()}

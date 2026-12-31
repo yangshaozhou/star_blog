@@ -4,57 +4,11 @@ import {randomUUID,randomInt} from 'node:crypto'
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {extname,join,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {models,required,split,esc} from './public/model.js'
+import {check,validate,visible} from './public/rules.js'
+import {esc} from './public/model.js'
 import {seed} from './seed.js'
 
 const root=dirname(fileURLToPath(import.meta.url)), dir=join(root,'public')
-function check(ok,message='请求无效',status=400){if(!ok)throw Object.assign(new Error(message),{status})}
-const safeUrl=u=>/^\/(?![\/\\])[^\s\\]*$/.test(u)||(/^https?:\/\//i.test(u)&&URL.canParse(u))
-function validate(type,input,all,id,db){
- check(Object.hasOwn(models,type),'类型错误')
- const data={}
- for(const [k,spec] of Object.entries(models[type][1])){
-   const fmt=spec.split('|')[1]||'text', v=String(input[k]??'').trim()
-   if(fmt==='check'){data[k]=input[k]===true;continue}
-   check(v||!required[type].includes(k),spec.split('|')[0]+'不能为空')
-   check(v.length<=({area:100000,images:6000,audio:6000}[fmt]||500),'输入过长')
-   if(v){
-     if(fmt==='url')check(safeUrl(v),'请填写有效的 http(s) 链接或站内路径')
-     if(['image','images','video','audio'].includes(fmt)){
-       const paths=fmt==='audio'?v.split('\n').map(line=>{const a=line.split('|');check(a.length===3&&a[0],'曲目需用 | 分隔三列');return a[2].trim()}):fmt==='images'?split(v):[v]
-       check(paths.every(p=>/^\/(?:img\/[\w-]+\.jpg|media\/\d+|sound\/[012]\.wav)$/.test(p)),'请选用本站媒体文件')
-       const kind=fmt==='images'?'image':fmt
-       for(const path of paths){
-         const actual=path.startsWith('/media/')
-           ?db.prepare('SELECT mime FROM media WHERE id=?').get(path.slice(7))?.mime.split('/')[0]
-           :path.startsWith('/sound/')?'audio':existsSync(join(dir,path))?'image':null
-         check(actual===kind,'媒体不存在或文件类型与字段不匹配')
-       }
-     }
-     if(fmt.includes(','))check(fmt.split(',').some(option=>option.split(':')[0]===v),'选项无效')
-     if(fmt==='color')check(/^#[a-f0-9]{6}$/i.test(v),'颜色格式有误')
-     if(fmt.startsWith('date'))check(/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(v)&&Number.isFinite(Date.parse(v)),'日期无效')
-     if(k==='slug')check((type==='page'?/^(?:think|statement)\/[a-z0-9-]+$/:/^[a-z0-9-]+$/).test(v)&&!all.some(r=>r.id!==id&&r.type===type&&r.slug===v),'路径无效或重复')
-     if(k==='rating')check(Number(v)>=0&&Number(v)<=10,'评分应在 0 到 10 之间')
-     if(k==='email')check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),'邮箱格式有误')
-     if(k==='lat'||k==='lon')check(Math.abs(Number(v))<=(k==='lat'?90:180),'坐标不正确')
-   }
-   data[k]=v
- }
- const has=(k,t)=>all.some(r=>r.type===t&&String(r.id)===data[k])
- if(type==='post')check(has('category','category'),'请选择有效分类')
- if(type==='feed')check(has('friend','friend'),'请选择友链')
- if(type==='comment'){
-   check(data.target==='0'||has('target','post')||has('target','moment'),'内容不存在')
-   if(data.parent)check(all.some(r=>r.type==='comment'&&String(r.id)===data.parent&&r.target===data.target&&!r.parent&&r.id!==id),'回复对象无效')
-   if(all.some(r=>r.parent===String(id)))check(!data.parent&&all.filter(r=>r.parent===String(id)).every(r=>r.target===data.target),'请先处理子回复')
- }
- return data
-}
-function visible(rows){
- const hidden=new Set(rows.filter(r=>r.draft||r.pending).map(r=>String(r.id)))
- return rows.filter(r=>![String(r.id),r.target,r.friend,r.parent].some(x=>hidden.has(x))).map(({email,...rest})=>rest)
-}
 async function read(req,upload=false){
  const parts=[];let size=0
  for await(const p of req){size+=p.length;check(size<=(upload?32*1024*1024:512*1024),'请求过大',413);parts.push(p)}
@@ -76,15 +30,17 @@ function mediaType(b){
 }
 // Short non-musical noise samples for the offline player.
 const sounds=[]
-function ambient(n){
+export function ambient(n){
  if(sounds[n])return sounds[n]
  const hz=16000,len=(24+n*7)*hz,b=Buffer.alloc(44+len*2)
  b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16)
  b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(hz,24);b.writeUInt32LE(hz*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(len*2,40)
- let x=0
+ // Deterministic samples keep repeated Pages builds byte-identical.
+ let x=0,noise=73561+n
  for(let i=0;i<len;i++){
    const t=i/hz,f=[.035,.16,.55][n]
-   x+=(Math.random()*2-1-x)*f
+   noise=(Math.imul(1664525,noise)+1013904223)>>>0
+   x+=(noise/2147483648-1-x)*f
    b.writeInt16LE(x*(.7+.3*Math.sin(t*(n===1?1.4:.6)))*[17500,9200,4100][n]*Math.min(1,t,(len-i)/hz),44+i*2)
  }
  return sounds[n]=b
@@ -98,6 +54,9 @@ export function blog(file=join(root,'data/blog.sqlite')){
    for(const {id,type,...v} of seed())db.prepare('INSERT INTO items(id,type,data) VALUES(?,?,?)').run(id,type,JSON.stringify(v))
    db.exec('COMMIT')
  }
+ const mediaKind=path=>path.startsWith('/media/')
+           ?db.prepare('SELECT mime FROM media WHERE id=?').get(path.slice(7))?.mime.split('/')[0]
+           :path.startsWith('/sound/')?'audio':existsSync(join(dir,path))?'image':null
  const rows=()=>db.prepare('SELECT * FROM items').all().map(({data,...r})=>({...JSON.parse(data),...r}))
  const server=createServer(async(req,res)=>{
  const send=(v,mime='application/json',code=200)=>{
@@ -166,7 +125,7 @@ export function blog(file=join(root,'data/blog.sqlite')){
      const seen=new Set(all.filter(r=>r.type==='feed').map(r=>r.friend+'|'+r.url))
      const records=[]
      for(const entry of input.entries){
-       const v=validate('feed',{...entry,friend:input.friend},all,0,db)
+       const v=validate('feed',{...entry,friend:input.friend},all,0,mediaKind)
        const key=v.friend+'|'+v.url
        if(!seen.has(key)){records.push(v);seen.add(key)}
      }
@@ -186,7 +145,7 @@ export function blog(file=join(root,'data/blog.sqlite')){
        db.prepare('DELETE FROM items WHERE id=?').run(id);return send({ok:true})
      }
      check(input.type!=='settings'||id===1)
-     const v=JSON.stringify(validate(input.type,input,all,id,db))
+     const v=JSON.stringify(validate(input.type,input,all,id,mediaKind))
      if(id){db.prepare('UPDATE items SET data=?,rev=rev+1 WHERE id=?').run(v,id);return send({id})}
      return send({id:db.prepare('INSERT INTO items(type,data) VALUES(?,?)').run(input.type,v).lastInsertRowid})
    }
@@ -194,7 +153,7 @@ export function blog(file=join(root,'data/blog.sqlite')){
      const c=challenges.get(input.token);challenges.delete(input.token)
      check(c&&c.until>Date.now()&&Number(input.answer)===c.answer,'验证码错误或过期，请重新计算')
      const friend=p==='/api/apply',type=friend?'friend':'comment'
-     const v=validate(type,{...input,group:'人间烟火',avatar:'',featured:false,pending:friend||all.find(r=>r.id===1).moderate,date:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)},visible(all),0,db)
+     const v=validate(type,{...input,group:'人间烟火',avatar:'',featured:false,pending:friend||all.find(r=>r.id===1).moderate,date:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)},visible(all),0,mediaKind)
      check(v.name.length<=40&&(friend?/^https?:\/\//i.test(v.url):v.body.length<=3000),'请检查名称、网址或内容长度')
      return send({pending:v.pending,id:db.prepare('INSERT INTO items(type,data) VALUES(?,?)').run(type,JSON.stringify(v)).lastInsertRowid})
    }

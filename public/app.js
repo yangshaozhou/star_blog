@@ -1,9 +1,10 @@
+import {site,localPath,asset,demo} from './paths.js'
 import {slideOffset,nearestSlide} from './carousel.js'
 import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js'
 import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js'
-const path=location.pathname.replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
+const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
-const link=(url,txt,cls='')=>`<a href="${e(url)}" class="${cls}">${txt}</a>`
+const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
 const a=(url,txt,cls)=>link(url,e(txt),cls)
 const opt=(act,txt,cls='pill')=>`<button data-do="${e(act)}" class="${cls}">${txt}</button>`
 const tagUrl=t=>'/tag/'+encodeURIComponent(t)+'/'
@@ -30,7 +31,7 @@ const targetOf=c=>{
 }
 const forPost=id=>comments.filter(c=>c.target==id)
 const rand=arr=>arr[Math.floor(Math.random()*arr.length)]
-const search=()=>`<form class="searchbar" action="/"><input type="search" name="s" required value="${e(query.get('s'))}" aria-label="搜索" placeholder="输入关键字搜索 ⋯"><button class="round hot" aria-label="搜索">${icon('search')}</button></form>`
+const search=()=>`<form class="searchbar" action="${site('/')}"><input type="search" name="s" required value="${e(query.get('s'))}" aria-label="搜索" placeholder="输入关键字搜索 ⋯"><button class="round hot" aria-label="搜索">${icon('search')}</button></form>`
 function header(){
  const item=(url,name,ic,children='')=>`<div class="navitem">${link(url,icon(ic)+e(name)+(children?icon('next',12):''))}${children?'<div>'+children+'</div>':''}</div>`
  const sec=k=>item('/category/'+k+'/',sections[k],k==='photo'?'image':'book',k==='say'?'':cats.filter(c=>c.section===k).map(c=>a(catPath(c),c.name)).join(''))
@@ -40,8 +41,8 @@ function header(){
  ['专题',item('/board/','众言','comment')+item('/friends/','众星','link')+item('/footprint/','足迹','pin')+item('/mindful/','走心评论','comment')+item('/douban/','豆瓣记录','image',['音乐','电影','剧集','影评'].map(t=>a(tagUrl(t),t)).join(''))+item('/collection/','壹杯甜苦','book',['人间烟火','人间疾苦','心理','故事'].map(t=>a(tagUrl(t),t)).join(''))],
  ['关于',item(authorPath,'壹个人','user')+item('/statement/','壹些说明','book',pageList('statement'))+item('/think/',S.author+'的思考','compass',pageList('think'))]]
  head.innerHTML=`<div class="bar frame"><nav id="nav">${menus.map(([name,html],i)=>`<div class="group"><button data-do="group:${i}" aria-expanded="false">${name}</button><div class="dropdown glass">${html}</div></div>`).join('')}</nav>
- <a class="brand" href="/" aria-label="首页"><img src="${e(S.logo||'/img/logo.svg')}" alt="">${e(S.name)}</a>
- <div class="tools">${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
+ <a class="brand" href="${site('/')}" aria-label="首页"><img src="${e(asset(S.logo||'/img/logo.svg'))}" alt="">${e(S.name)}</a>
+ <div class="tools">${demo&&!key?link('/admin/','管理演示','demo-link'):''}${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
  <div class="relative">${btn('theme','切换主题','sun','plain')}<div class="themes glass" hidden>${['auto','dark','light'].map((v,i)=>opt('mode:'+v,['Ⓐ 跟随系统','◕ 始终深色','☀ 始终浅色'][i])).join('')}</div></div>
  ${btn('panel','全站动态面板','menu','plain')}</div></div><section class="panel glass" hidden></section>`
  theme()
@@ -106,7 +107,7 @@ function goSlide(i){
  slide=(Number(i)+list.length+1)%(list.length+1)
  const m=list[slide-1]
  $('.intro').innerHTML=m?link(urlOf(m),`<div class="greeting">${avatar()} ${e(S.author)} ✦ ${date(m)}</div><h1>${e(m.mood||'瞬间动态')}</h1><p>${e(m.body)}</p>`):homeHTML
- $('.planet').style.setProperty('--scene',m&&m.gallery?'url("'+split(m.gallery)[0]+'")':'none')
+ $('.planet').style.setProperty('--scene',m&&m.gallery?'url("'+asset(split(m.gallery)[0])+'")':'none')
  $$('.dots button').forEach((b,j)=>b.classList.toggle('active',slide===j))
 }
 function recent(friend=false){
@@ -167,7 +168,7 @@ async function act(b){
  }
  if(['global','mine'].includes(cmd))return panel(cmd==='mine')
  if(cmd==='random'||cmd==='neighbor'){
- const dest=cmd==='neighbor'?rand(friends)?.url:posts.length?urlOf(rand(posts)):null;if(dest)location.assign(dest);else toast('暂无内容')
+ const dest=cmd==='neighbor'?rand(friends)?.url:posts.length?urlOf(rand(posts)):null;if(dest)location.assign(site(dest));else toast('暂无内容')
  }
  if(cmd==='slide')goSlide(arg)
  if(cmd==='next'||cmd==='prev')goSlide(slide+(cmd==='next'?1:-1))
@@ -182,7 +183,7 @@ async function act(b){
  $('.authorbody').scrollIntoView({behavior:'smooth'})
  }
  if(cmd==='apply'){
- modal(`<h2>添加友链</h2><p>提交后由本站管理员审核。</p><form class="apply" data-public="apply"><input placeholder="站点名称" name="name" required maxlength="40"><input placeholder="https://…" name="url" required type="url"><textarea name="description" placeholder="简单介绍一下你的站点"></textarea>${challenge()}<button class="pill hot">提交申请</button></form>`)
+ modal(`<h2>添加友链</h2><p>${demo?'仅在当前浏览器保存，可前往管理演示审核。':'提交后由本站管理员审核。'}</p><form class="apply" data-public="apply"><input placeholder="站点名称" name="name" required maxlength="40"><input placeholder="https://…" name="url" required type="url"><textarea name="description" placeholder="简单介绍一下你的站点"></textarea>${challenge()}<button class="pill hot">提交申请</button></form>`)
  await refresh($('dialog form'))
  }
  if(cmd==='record'){const r=byId(arg);modal(`${pic(r.cover,r.title)}<h2>${e(r.title)}</h2>${e(r.genre)} · ${e(r.status)} ${r.rating?' · '+e(r.rating)+' 分':''}${prose(r.body)}${r.url?a(r.url,'查看详情 →'):''}`)}
@@ -197,7 +198,7 @@ async function act(b){
  }
  if(cmd==='emoji'){const el=$('#comments textarea');el.setRangeText(arg,el.selectionStart,el.selectionEnd,'end');el.focus()}
  if(cmd==='captcha')return refresh(b.closest('form'))
- if(cmd==='share')modal(`<h3>分享文章</h3><p>${e(post.title)}</p><input value="${e(location.origin+urlOf(post))}" readonly> ${opt('copy','复制链接','pill hot')}`)
+ if(cmd==='share')modal(`<h3>分享文章</h3><p>${e(post.title)}</p><input value="${e(location.origin+site(urlOf(post)))}" readonly> ${opt('copy','复制链接','pill hot')}`)
  if(cmd==='copy'){const el=$('dialog input');el.select();try{await navigator.clipboard.writeText(el.value);b.textContent='已复制'}catch{b.textContent='请手动复制选中内容'}}
  if(cmd==='read'){
  if(speechSynthesis.speaking){speechSynthesis.cancel();b.textContent='朗读 ▷';return}
@@ -234,6 +235,7 @@ function scrollState(){
 }
 async function start(){
  rows=(await api('data')).map(displayRecord);S=byId(1);root.style.setProperty('--accent',S.accent)
+ if(demo)window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
  if(key==='admin'){const {admin}=await import('./admin.js');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
@@ -320,7 +322,7 @@ async function refresh(form){const c=await api('challenge');$('.captcha span',fo
 function thread(target){
  const list=forPost(target),top=list.filter(c=>!c.parent),pg=pager(top.length,10,'comments','#discussion')
  const row=c=>`<div class="comment" id="comment-${c.id}"><div class="line">${initial(c)}<b>${c.url?a(c.url,c.name):e(c.name)}</b><small>${e(c.date.replace('T',' '))}</small>${opt('reply:'+(c.parent||c.id),'回复','pill')}</div><p>${e(c.body)}</p>${c.parent?'':list.filter(r=>r.parent==c.id).reverse().map(row).join('')}</div>`
- return `<section id="comments"><h3>${icon('comment')} 来几句走心的评论吧</h3><form data-public="comment">
+ return `<section id="comments"><h3>${icon('comment')} 来几句走心的评论吧</h3>${demo?'<p class="sub">演示留言仅保存在当前浏览器，请勿填写真实个人资料。</p>':''}<form data-public="comment">
  <input type="hidden" name="target" value="${target}"><input type="hidden" name="parent"><div id="reply"></div>
  <textarea required name="body" maxlength="3000" placeholder="一句走心评论，胜过千言万语"></textarea>
  <div class="emoji-row"><div class="emojis">${Array.from('😀😁😂😃😄😅😆😇😉😊😋😌😍😎😏😐😑😒😓😔😕😖😗😘😚😜😝😞😟😠😡😢😭😳😴🤗🤔🥰👍🌷💗✨').map(v=>`<button type="button" data-do="emoji:${v}">${v}</button>`).join('')}</div><button class="round hot" data-do="more-emoji" aria-label="展开表情" type="button">＋</button></div>
@@ -335,7 +337,7 @@ function player(r){
  const tracks=r.playlist?.split('\n').filter(Boolean).map(t=>t.split('|'))||[]
  if(!tracks.length)return ''
  return `<section class="player" style="--tone:${r.color}"><audio preload="metadata"></audio><div class="line"><button data-do="audio" aria-label="播放">${pic(r.cover)}<i></i></button><div id="track"></div><div class="wave"><div>${Array.from({length:100},(_,i)=>`<i style="height:${12+Math.abs(Math.sin(i*.72)*Math.sin(i*.074))*85}%"></i>`).join('')}</div><input type="range" min="0" value="0" max="1000" aria-label="播放进度"><small></small></div></div>
- ${tracks.map(([name,artist,u],i)=>`<button data-src="${e(u.trim())}" data-do="track:${i}"><span>${i+1}</span>${pic('/img/'+(i%9+1)+'.jpg','','avatar')}<div><b>${e(name)}</b><small>${e(artist)}</small></div><time></time>${icon('play',12)}</button>`).join('')}</section>`
+ ${tracks.map(([name,artist,u],i)=>`<button data-src="${e(asset(u.trim()))}" data-do="track:${i}"><span>${i+1}</span>${pic('/img/'+(i%9+1)+'.jpg','','avatar')}<div><b>${e(name)}</b><small>${e(artist)}</small></div><time></time>${icon('play',12)}</button>`).join('')}</section>`
 }
 let track=-1
 function audioInit(){
@@ -381,11 +383,11 @@ function article(r){
  title=r.title
  const i=posts.indexOf(r),c=byId(r.category)
  const arrow=(p,k)=>p?link(urlOf(p),'<i class="sr">'+(k==='prev'?'上一篇':'下一篇')+'</i>'+icon(k)+'<span>'+e(p.title)+'</span>','round adjacent'):''
- return `<div class="post ${r.place?'located':''}" style="--tone:${r.color};--cover:url('${r.cover||'/img/1.jpg'}')"><div class="posthead"><h1>${e(r.title)}</h1><div>${a(catPath(c),c.name)}　${split(r.tags).map(t=>a(tagUrl(t),t)).join('　')}</div>
+ return `<div class="post ${r.place?'located':''}" style="--tone:${r.color};--cover:url('${asset(r.cover||'/img/1.jpg')}')"><div class="posthead"><h1>${e(r.title)}</h1><div>${a(catPath(c),c.name)}　${split(r.tags).map(t=>a(tagUrl(t),t)).join('　')}</div>
  <p>${e(r.summary)}</p><div class="meta">${link(authorPath,'<em>文章作者</em><span>'+avatar()+' '+e(S.author)+'</span>','pill info-item')}<span class="info-item"><em>文章发布日期</em><span>${icon('calendar',13)} ${e(r.date.replace('T',' '))}</span></span><span class="info-item"><em>热度</em><span>${icon('eye',14)} <b id="views">${r.views}</b></span></span>
  ${[r.weather,r.mood,r.camera].filter(Boolean).map(s=>'<span>'+e(s)+'</span>').join('')}${r.place?(r.lat&&r.lon?link('/footprint/?point='+r.id,icon('pin',14)+e(r.place),'pill'):'<span>'+e(r.place)+'</span>'):''}
  ${btn('share','分享','share')}${'speechSynthesis' in window?opt('read','◖　┊┊┊┊ '+icon('play',13)):''}${arrow(posts[i+1],'prev')+arrow(posts[i-1],'next')}</div></div>
- <article class="paper"><div class="reading">${gallery(r)}${player(r)}${prose(r.body)}${r.video?`<video src="${e(r.video)}" controls preload="metadata"></video>`:''}
+ <article class="paper"><div class="reading">${gallery(r)}${player(r)}${prose(r.body)}${r.video?`<video src="${e(asset(r.video))}" controls preload="metadata"></video>`:''}
  <div class="center">${opt('share',icon('share')+' 分享文章')} ${a('#comments','评论 '+forPost(r.id).length,'pill')}</div>${thread(r.id)}</div></article></div>`
 }
 
@@ -401,7 +403,7 @@ function momentPage(){
 function author(){
  title=S.author
  const pg=pager(posts.length,6,'page','#activity')
- return `<section class="authorhero" style="--portrait:url('${S.portrait||'/img/author.jpg'}')"><div class="frame"><h1>你好，<br>我是 ${e(S.author)}</h1>${moments.slice(0,3).map(r=>link(urlOf(r),e(r.mood)+' '+date(r)+'<span>'+e(r.body)+'</span>','bubble')).join('')}</div></section>
+ return `<section class="authorhero" style="--portrait:url('${asset(S.portrait||'/img/author.jpg')}')"><div class="frame"><h1>你好，<br>我是 ${e(S.author)}</h1>${moments.slice(0,3).map(r=>link(urlOf(r),e(r.mood)+' '+date(r)+'<span>'+e(r.body)+'</span>','bubble')).join('')}</div></section>
  <div class="frame split authorbody"><div class="pill tabs">${opt('activity','作者动态','active')}${opt('profile','作者资料','')}</div><div id="activity"><div class="grid">${cards(pg.slice(posts))}</div>${pg.html}</div><div id="profile" hidden><div class="tile">${avatar()} <b>${e(S.author)}</b>${prose(S.bio)}</div><div class="tile">文章 ${posts.length}　瞬间 ${moments.length}　建站 ${S.since}</div></div></div>`
 }
 function friendPage(){
@@ -446,10 +448,10 @@ function page(){
  const sections=r.body.split(/^---\s*$/m),pg=pager(sections.length,1,'page','#copy')
  if(key==='think'){
    const logo=sub==='logos'
-   const visual=logo?`<figure><img src="${e(S.logo||'/img/logo.svg')}" alt="${e(S.name)} 标识"></figure>`:''
+   const visual=logo?`<figure><img src="${e(asset(S.logo||'/img/logo.svg'))}" alt="${e(S.name)} 标识"></figure>`:''
    return `<article class="frame essay ${logo?'identity':''}">${visual}<div id="copy-essay">${(sub==='domain'?domainText:prose)(pg.slice(sections)[0])}${pg.html.replaceAll('#copy','#copy-essay')}<p class="sub">${e(r.title)}　·　${date(r)}</p>${a('/think/','‹ 返回目录','pill')}</div></article>`
  }
- return `<div class="document"><div class="horizon" style="background-image:url('${r.cover||'/img/horizon.jpg'}')"><div><h1>${e(r.title)}</h1>${icon('calendar')} 更新时间　${date(r)}</div>${link('#copy','↓','round')}</div><article id="copy"><h1>${e(r.title)}</h1>${prose(pg.slice(sections)[0])}${pg.html}${a('/'+key+'/','‹ 返回目录','pill')}</article></div>`
+ return `<div class="document"><div class="horizon" style="background-image:url('${asset(r.cover||'/img/horizon.jpg')}')"><div><h1>${e(r.title)}</h1>${icon('calendar')} 更新时间　${date(r)}</div>${link('#copy','↓','round')}</div><article id="copy"><h1>${e(r.title)}</h1>${prose(pg.slice(sections)[0])}${pg.html}${a('/'+key+'/','‹ 返回目录','pill')}</article></div>`
 }
 function missing(){title='页面不存在';return '<div class="empty"><h1>404</h1>内容不存在或尚未公开。 '+a('/','回到首页')+'</div>'}
 function otherPages(){
@@ -464,7 +466,7 @@ function otherPages(){
  if(key==='footprint'){title='足迹';return '<div id="map"></div>'}
  if(key==='board'){
  title='众言'
- return `<div class="board" style="--board-img:url('${S.boardImage||'/img/board.jpg'}')"><article><div class="reading">${box(title,forPost(0).length+'个')}<p>${e(S.board)}</p>${thread(0)}</div></article></div>`
+ return `<div class="board" style="--board-img:url('${asset(S.boardImage||'/img/board.jpg')}')"><article><div class="reading">${box(title,forPost(0).length+'个')}<p>${e(S.board)}</p>${thread(0)}</div></article></div>`
  }
  if(key==='mindful'){
  const list=featured(),pg=pager(list.length)
@@ -478,7 +480,7 @@ function showcase(){
  const sort=c=>order.includes(c.slug)?order.indexOf(c.slug):100
  const groups=cats.filter(c=>c.section==='word'&&ofCat(c).length).sort((a,b)=>sort(a)-sort(b))
  if(!groups.length)return ''
- const anchors=groups.map((c,i)=>`<div>${link('#featured-'+c.id,'<span>'+(i+1)+'</span> '+e(c.name))}<a class="round" href="${catPath(c)}" aria-label="进入${e(c.name)}">${icon('next')}</a></div>`).join('')
+ const anchors=groups.map((c,i)=>`<div>${link('#featured-'+c.id,'<span>'+(i+1)+'</span> '+e(c.name))}<a class="round" href="${site(catPath(c))}" aria-label="进入${e(c.name)}">${icon('next')}</a></div>`).join('')
  return `<div id="showcase">${sectionHeading('CATEGORIES','精选分类')}
  ${groups.map(c=>{
  const list=ofCat(c)
