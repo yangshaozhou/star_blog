@@ -39,7 +39,8 @@ for(const [path,expected] of cases){
    await mod.ready
    assert.match(elements['#head'].innerHTML,/开始浏览/)
    assert.ok(elements.main.innerHTML.includes(expected),elements.main.innerHTML.slice(0,250))
-   assert.match(elements.footer.innerHTML,/管理/)
+   assert.match(elements.footer.innerHTML,/RSS/)
+   assert.doesNotMatch(elements['#head'].innerHTML+elements.footer.innerHTML,/站点管理|href="[^"]*\/admin\//)
  })
 }
 

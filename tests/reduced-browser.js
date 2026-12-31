@@ -19,12 +19,13 @@ const frames=[...document.querySelectorAll('iframe')]
 const out=document.querySelector('output')
 window.addEventListener('load',async()=>{
  try{
-  const motion=await import('/star_blog/motion.js?v=8')
+  const motion=await import('/star_blog/motion.js?v=9')
   for(let i=0;i<60&&frames.some(f=>!f.contentDocument.querySelector('main h1'));i++){
     await new Promise(resolve=>setTimeout(resolve,25))
   }
   const checks=frames.map((f,i)=>{
    const w=f.contentWindow,d=f.contentDocument
+   if(d.querySelector('header a[href*="/admin/"],footer a[href*="/admin/"]'))throw Error('unexpected admin link')
    const title=d.querySelector('main h1')
    if(!title||!title.innerText.trim())throw Error('missing title '+i+' '+d.body.innerText.slice(0,150))
    const element=d.querySelector(['.planet i','.photo img','.posthead h1'][i])

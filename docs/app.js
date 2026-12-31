@@ -1,9 +1,9 @@
-import {base} from './hosting.js?v=8'
-import {initMotion,reduced,scrollBehavior,trackWords} from './motion.js?v=8'
-import {site,localPath,asset,demo} from './paths.js?v=8'
-import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=8'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=8'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=8'
+import {base} from './hosting.js?v=9'
+import {initMotion,reduced,scrollBehavior,trackWords} from './motion.js?v=9'
+import {site,localPath,asset,demo} from './paths.js?v=9'
+import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=9'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=9'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=9'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -44,7 +44,7 @@ function header(){
  ['关于',item(authorPath,'壹个人','user')+item('/statement/','壹些说明','book',pageList('statement'))+item('/think/',S.author+'的思考','compass',pageList('think'))]]
  head.innerHTML=`<div class="bar frame"><nav id="nav">${menus.map(([name,html],i)=>`<div class="group"><button data-do="group:${i}" aria-expanded="false">${name}</button><div class="dropdown glass">${html}</div></div>`).join('')}</nav>
  <a class="brand" href="${site('/')}" aria-label="首页"><img src="${e(asset(S.logo||'/img/logo.svg'))}" alt="">${e(S.name)}</a>
- <div class="tools">${demo&&!key?link('/admin/','站点管理','demo-link'):''}${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
+ <div class="tools">${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
  <div class="relative">${btn('theme','切换主题','sun','plain')}<div class="themes glass" hidden>${['auto','dark','light'].map((v,i)=>opt('mode:'+v,['Ⓐ 跟随系统','◕ 始终深色','☀ 始终浅色'][i])).join('')}</div></div>
  ${btn('panel','全站动态面板','menu','plain')}</div></div><section class="panel glass" hidden></section>`
  theme()
@@ -69,7 +69,7 @@ function openGroup(id,pin=false){
  $$('.group').forEach((el,i)=>{el.classList.toggle('on',i==id);$('button',el).ariaExpanded=String(i==id)})}
 function footer(){
  const p=rand(posts),days=Math.max(0,Math.floor((Date.now()-Date.parse(S.since))/86400000))
- $('footer').innerHTML=`<div class="frame"><div class="footgrid"><div>今天是${e(S.name)}的<h2>第 ${days} 天</h2></div><div>随机阅读<p>${p?a(urlOf(p),p.title):'—'}</p></div><div>壹行随十人<p>${friends.slice(0,10).map(f=>a(f.url,f.name)).join(' ')}</p></div></div>© ${e(S.name)} · ${a('/feed.xml','RSS')} · ${a('/admin/','管理')} · ${a('/','首页')}</div>`
+ $('footer').innerHTML=`<div class="frame"><div class="footgrid"><div>今天是${e(S.name)}的<h2>第 ${days} 天</h2></div><div>随机阅读<p>${p?a(urlOf(p),p.title):'—'}</p></div><div>壹行随十人<p>${friends.slice(0,10).map(f=>a(f.url,f.name)).join(' ')}</p></div></div>© ${e(S.name)} · ${a('/feed.xml','RSS')} · ${a('/','首页')}</div>`
 }
 function cards(list){
  return list.map(r=>{
@@ -460,8 +460,8 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=8')
-   const {admin}=await import('./admin.js?v=8')
+   const {login}=await import('./cloud.js?v=9')
+   const {admin}=await import('./admin.js?v=9')
    login(admin)
    return
  }
@@ -474,7 +474,7 @@ async function start(){
      if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
    }catch{/* Keep the restored document available when offline. */}
  })
- if(key==='admin'){const {admin}=await import('./admin.js?v=8');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=9');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
@@ -482,7 +482,7 @@ async function start(){
  if($('.hero'))initHome()
  cardObserver=initMotion(main,base)
  if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=8')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if($('#map'))(await import('./map.js?v=9')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))

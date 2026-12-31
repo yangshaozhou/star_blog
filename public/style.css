@@ -726,10 +726,6 @@ body.index main{overflow:clip}
 .meaning .prose{margin:0}
 .meaning:last-of-type{margin-bottom:24px}
 @media(max-width:680px){.meaning{display:block}.meaning .prose+.prose{margin-top:20px}}
-.demo-link{font-size:12px;color:var(--accent);white-space:nowrap;padding:5px 10px;border-radius:20px;background:var(--pink)}
-.demo-info{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--pink);border-radius:16px;margin-top:18px;font-size:13px}
-@media(max-width:580px){.tools:has(.demo-link){gap:12px}.demo-info{display:block}.demo-info button{margin-top:8px}}
-@media(max-width:375px){.tools .demo-link{padding:3px;font-size:11px}.bar:has(.demo-link) .brand{font-size:15px}.tools:has(.demo-link){gap:8px}}
 .login{background:radial-gradient(circle at 50% 15%,var(--pink),transparent 52%),var(--bg);min-height:100svh}
 .login-card{width:min(490px,92vw);margin:4vh auto;padding:clamp(23px,5vw,44px);box-shadow:0 20px 75px #6b283313}
 .login-brand{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
@@ -830,11 +826,9 @@ main:empty:after{content:"正在加载…";display:block;text-align:center;paddi
 .show-post :is(.planet,.intro){visibility:hidden;opacity:0;pointer-events:none}
 .front-stage:not(.show-post) :is(.planet,.intro){transition-delay:0s}
 .show-post .planet i{animation-play-state:paused}
-#head.on-cover:not(.scrolled) .bar>.brand,
-#head.on-cover:not(.scrolled) .tools>.demo-link{color:#fff}
+#head.on-cover:not(.scrolled) .bar>.brand{color:#fff}
 body:not(.overlay) #head.on-cover:not(.scrolled){color:#fffe;text-shadow:0 1px 8px #0003}
 #head.on-cover:not(.scrolled) .brand img{filter:brightness(0) invert(1)}
-#head.on-cover:not(.scrolled) .demo-link{background:#ffffff1c}
 #head.on-cover .dropdown,#head.on-cover .themes{color:var(--ink);text-shadow:none}
 .feature-copy{
  position:absolute;bottom:80px;left:50%;transform:translateX(-50%);text-align:center;

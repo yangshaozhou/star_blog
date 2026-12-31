@@ -44,7 +44,7 @@ function header(){
  ['关于',item(authorPath,'壹个人','user')+item('/statement/','壹些说明','book',pageList('statement'))+item('/think/',S.author+'的思考','compass',pageList('think'))]]
  head.innerHTML=`<div class="bar frame"><nav id="nav">${menus.map(([name,html],i)=>`<div class="group"><button data-do="group:${i}" aria-expanded="false">${name}</button><div class="dropdown glass">${html}</div></div>`).join('')}</nav>
  <a class="brand" href="${site('/')}" aria-label="首页"><img src="${e(asset(S.logo||'/img/logo.svg'))}" alt="">${e(S.name)}</a>
- <div class="tools">${demo&&!key?link('/admin/','站点管理','demo-link'):''}${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
+ <div class="tools">${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
  <div class="relative">${btn('theme','切换主题','sun','plain')}<div class="themes glass" hidden>${['auto','dark','light'].map((v,i)=>opt('mode:'+v,['Ⓐ 跟随系统','◕ 始终深色','☀ 始终浅色'][i])).join('')}</div></div>
  ${btn('panel','全站动态面板','menu','plain')}</div></div><section class="panel glass" hidden></section>`
  theme()
@@ -69,7 +69,7 @@ function openGroup(id,pin=false){
  $$('.group').forEach((el,i)=>{el.classList.toggle('on',i==id);$('button',el).ariaExpanded=String(i==id)})}
 function footer(){
  const p=rand(posts),days=Math.max(0,Math.floor((Date.now()-Date.parse(S.since))/86400000))
- $('footer').innerHTML=`<div class="frame"><div class="footgrid"><div>今天是${e(S.name)}的<h2>第 ${days} 天</h2></div><div>随机阅读<p>${p?a(urlOf(p),p.title):'—'}</p></div><div>壹行随十人<p>${friends.slice(0,10).map(f=>a(f.url,f.name)).join(' ')}</p></div></div>© ${e(S.name)} · ${a('/feed.xml','RSS')} · ${a('/admin/','管理')} · ${a('/','首页')}</div>`
+ $('footer').innerHTML=`<div class="frame"><div class="footgrid"><div>今天是${e(S.name)}的<h2>第 ${days} 天</h2></div><div>随机阅读<p>${p?a(urlOf(p),p.title):'—'}</p></div><div>壹行随十人<p>${friends.slice(0,10).map(f=>a(f.url,f.name)).join(' ')}</p></div></div>© ${e(S.name)} · ${a('/feed.xml','RSS')} · ${a('/','首页')}</div>`
 }
 function cards(list){
  return list.map(r=>{
