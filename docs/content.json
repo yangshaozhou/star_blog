@@ -1,14 +1,13 @@
 {
   "items": [
     {
-      "id": 1,
-      "type": "settings",
       "name": "云间来信",
       "tagline": "把沿途的微光，装进每一封信",
       "headline": "A content creator",
       "intro": "我是一名收集光影的旅人！这里是一个专注于设计思考与生活探索的独立博客，记录日常灵感、分享旅途见闻，也收藏那些值得停下来聆听的声音。",
       "author": "小屿",
-      "avatar": "/img/1.jpg",
+      "logo": "",
+      "avatar": "/media/1",
       "portrait": "/img/author.jpg",
       "bio": "你好，我是小屿。喜欢旧街区、傍晚的海，以及刚开门的书店。\n\n## 写在这里\n每周整理一次相机，给记忆留下一点可以回去的地方。欢迎在众言留下你的故事。",
       "since": "2023-03-19",
@@ -16,7 +15,9 @@
       "board": "写下此刻想说的话吧。每一条留言都会被收进这片星空，直到黑洞吞噬一切的那刻。",
       "boardImage": "/img/board.jpg",
       "moderate": false,
-      "rev": 1,
+      "type": "settings",
+      "id": 1,
+      "rev": 2,
       "views": 0
     },
     {
