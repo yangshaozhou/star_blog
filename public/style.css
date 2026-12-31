@@ -77,7 +77,6 @@ small,.sub,time{font-size:12px;color:var(--muted)}
 .hero{height:max(450px,100svh - 72px);display:grid;place-items:center;position:relative;overflow:clip;overflow-clip-margin:0px}
 .planet,.intro{position:absolute;text-align:center;color:var(--accent)}
 .planet{width:70vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 27%,color-mix(in srgb,var(--bg) 96%,var(--accent)),color-mix(in srgb,var(--bg) 78%,var(--accent)) 60%);box-shadow:0 0 100px 32px var(--pink)}
-.planet:before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--scene,none) center/cover;opacity:.14}
 .planet i{position:absolute;inset:16% -19%;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);border-radius:50%;animation:orbit 10s ease-in-out -2s infinite;transform:rotate(24deg)}
 .planet i:nth-child(2){inset:15% -15%;animation:orbit2 8s ease-in-out -5s infinite}
 .planet i:nth-child(3){inset:-11% -76%;opacity:.38;transform:rotate(-11deg);animation:outer 10s ease-in-out -4s infinite alternate}
@@ -756,4 +755,113 @@ main:empty:after{content:"正在加载…";display:block;text-align:center;paddi
  :is(.photo,.spot-image)>img,:is(.photo,.spot-image):hover img,.record:hover img{transform:none;scale:none}
  :is(.mini,.rss,.info,.friend,.hot,.emojis button):hover{transform:none}
  .caption :is(b,span){translate:none!important}
+}
+
+/* The first slide keeps the orbital introduction. Article covers extend
+   behind the fixed bar and fade into the palette of the recent entries. */
+.front-stage{position:relative;display:flow-root;isolation:isolate;--intro-accent:var(--accent)}
+.feature-backdrop{position:absolute;inset:0 0 -36px;z-index:-1;overflow:hidden;border-radius:0 0 50% 50% / 0 0 16px 16px;pointer-events:none;transition:background-color .5s}
+.show-post .feature-backdrop{background-color:#101318}
+.feature-frame{
+ --shade:color-mix(in srgb,var(--cover-tone) 48%,#07090e);
+ position:absolute;inset:0;background:var(--shade);opacity:0;visibility:hidden;
+ transition:opacity .5s ease,visibility 0s .5s
+}
+.feature-frame.current{opacity:1;visibility:visible;transition-delay:0s;z-index:1}
+.feature-image{position:relative;height:max(522px,100svh);overflow:hidden;background:radial-gradient(ellipse at 62% 28%,var(--cover-tone),var(--shade))}
+.feature-image img,.feature-image:after{position:absolute;inset:0;width:100%;height:100%}
+.feature-image img{object-fit:cover;object-position:50% 78%;opacity:0;transform:scale(1.16);transition:opacity .46s ease,transform .85s cubic-bezier(.22,.61,.36,1)}
+.current .feature-image img.ready{opacity:1;transform:none}
+.feature-image:after{
+ content:"";background:linear-gradient(to bottom,color-mix(in srgb,var(--shade) 88%,transparent),transparent 19%,transparent 27%,color-mix(in srgb,var(--shade) 64%,transparent) 58%,var(--shade) 99%),linear-gradient(#07090f18,#07090f21)
+}
+.front-stage :is(.planet,.intro){transition:opacity .38s ease,visibility 0s .38s,translate .55s ease-out}
+.show-post :is(.planet,.intro){visibility:hidden;opacity:0;pointer-events:none}
+.front-stage:not(.show-post) :is(.planet,.intro){transition-delay:0s}
+.show-post .planet i{animation-play-state:paused}
+#head.on-cover:not(.scrolled) .bar>.brand,
+#head.on-cover:not(.scrolled) .tools>.demo-link{color:#fff}
+body:not(.overlay) #head.on-cover:not(.scrolled){color:#fffe;text-shadow:0 1px 8px #0003}
+#head.on-cover:not(.scrolled) .brand img{filter:brightness(0) invert(1)}
+#head.on-cover:not(.scrolled) .demo-link{background:#ffffff1c}
+#head.on-cover .dropdown,#head.on-cover .themes{color:var(--ink);text-shadow:none}
+.feature-copy{
+ position:absolute;bottom:80px;left:50%;transform:translateX(-50%);text-align:center;
+ width:min(720px,100% - 2 * var(--pad));display:flex;flex-direction:column;align-items:center;
+ justify-content:center;min-height:min(32svh,260px);gap:16px;color:#fffffff2;text-shadow:0 2px 12px #0006
+}
+.feature-meta{background:#ffffff18;backdrop-filter:blur(15px);padding:5px 7px 5px 12px;max-width:100%;color:#fffd}
+.feature-meta a:first-of-type{overflow:hidden;text-overflow:ellipsis}
+.feature-meta time{color:inherit}
+.feature-meta :is(time,svg,.read-feature){flex:none}
+.read-feature{background:#fff2;display:grid;place-items:center;width:24px;height:24px;border-radius:50%}
+.feature-copy h2,.feature-copy p{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.feature-copy h2{font-size:clamp(24px,2.25vw,32px);line-height:1.5;font-weight:750;transform:skew(-8deg);padding-inline:6px;-webkit-line-clamp:2}
+.feature-copy p{font-size:12px;line-height:2;max-width:480px;color:#fffc;-webkit-line-clamp:2}
+.feature-copy a:is(:hover,:focus-visible),.feature-comments a:is(:hover,:focus-visible){color:white;text-decoration:underline;text-underline-offset:4px}
+.feature-copy h2:focus-within{outline:2px solid white;outline-offset:3px}
+.feature-comments{
+ position:absolute;left:50%;transform:translateX(-50%);z-index:4;display:flex;justify-content:center;
+ align-items:center;gap:8px;font-size:12px;color:#fffd;height:48px;width:min(360px,calc(100% - 578px))
+}
+.reader{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #fff4;flex:none}
+.reader .initial{font-size:12px;font-style:normal;font-weight:600;text-shadow:none}
+.reader-note{
+ position:absolute;bottom:100%;left:0;width:100%;padding:16px;text-align:center;
+ background:color-mix(in srgb,#15161c 66%,transparent);color:white;border:1px solid #fff2;
+ opacity:0;visibility:hidden;translate:0 6px;transition:.22s;pointer-events:none
+}
+.reader-note:after{content:"";position:absolute;inset:100% 0 auto;height:14px}
+.reader-note b{display:inline-block;border-radius:28px;background:#fff2;padding:6px 12px}
+.reader-note>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;line-height:2;margin:12px auto 2px}
+.reader:is(:hover,:focus-visible) .reader-note{opacity:1;visibility:visible;translate:none;pointer-events:auto}
+.feature-count{padding:0 8px;white-space:nowrap}
+.reader+.feature-count{border-left:1px solid #fff4}
+.show-post .controls{color:#fffd;--wash:#ffffff17;--pink:#ffffff29;--accent:#ffbdc1}
+.show-post .actions>.round,.show-post .dots,.show-post .actions>.tabs{backdrop-filter:blur(12px)}
+@media(min-width:901px) and (max-width:1050px){
+ .feature-comments{gap:5px}
+ .reader{width:30px;height:30px}
+ .feature-count{padding-inline:3px}
+}
+.dots button{min-width:18px}
+.dots button:first-child{width:28px}
+.dots button span{transition:width .3s ease,border-radius .3s}
+.dots button.active span{width:24px;border-radius:16px}
+@media(min-width:901px){
+ .show-post #recent{--ink:#f5f6fc;--muted:#ffffffad;--wash:#ffffff16;color:var(--ink)}
+ .show-post .recent .tile{background:color-mix(in srgb,var(--tone,#fff) 17%,#ffffff0c);box-shadow:none}
+ .show-post .mini .line{color:color-mix(in srgb,var(--tone) 27%,white)}
+ .show-post .mini .line small{color:inherit}
+ .show-post .recent .tile a:hover{color:#fff}
+}
+@media(max-width:900px){
+ .feature-backdrop{bottom:auto;height:max(500px,100svh - 18px)}
+ .feature-image{height:100%}
+ .feature-copy{bottom:94px}
+ .feature-comments{top:-38px;width:min(360px,100%)}
+}
+@media(max-width:680px){
+ .feature-backdrop{height:max(470px,100svh - 20px)}
+ .feature-copy{bottom:80px;gap:13px;min-height:min(34svh,288px)}
+ .feature-copy h2{-webkit-line-clamp:3;font-size:clamp(21px,6vw,24px)}
+ .feature-copy p{-webkit-line-clamp:3}
+ .feature-comments{top:-10px;gap:5px}
+ .show-post .actions .tabs{color:var(--ink);--wash:color-mix(in srgb,var(--ink) 5%,transparent);--accent:var(--intro-accent);--pink:color-mix(in srgb,var(--accent) 12%,transparent)}
+}
+@media(max-width:375px){
+ .reader{width:30px;height:30px}
+ .reader .initial{width:24px;height:24px}
+ .feature-count{padding-inline:4px}
+}
+@media(max-height:540px){
+ .feature-copy{gap:8px;min-height:0;bottom:94px}
+ .feature-copy h2{font-size:21px;-webkit-line-clamp:2}
+ .feature-copy p{-webkit-line-clamp:2}
+}
+@media(prefers-reduced-motion:no-preference){
+ .feature-copy>*{animation:float-in .5s var(--entry-ease) backwards}
+ .feature-copy h2{--from-y:1em;animation-delay:60ms}
+ .feature-copy p{animation-delay:115ms}
+ .feature-comments{animation:float-in .45s var(--entry-ease) .14s backwards}
 }

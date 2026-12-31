@@ -1,7 +1,7 @@
-import {editable,repo,online} from './publisher.js?v=5'
-import {demo,site,asset} from './paths.js?v=5'
-import {displayRecord,models,required,esc as e,split} from './model.js?v=5'
-import {api,$,$$,pic,toast,time} from './ui.js?v=5'
+import {editable,repo,online} from './publisher.js?v=6'
+import {demo,site,asset} from './paths.js?v=6'
+import {displayRecord,models,required,esc as e,split} from './model.js?v=6'
+import {api,$,$$,pic,toast,time} from './ui.js?v=6'
 const labels={...Object.fromEntries(Object.entries(models).filter(([k])=>!demo||editable.includes(k)).map(([k,[v]])=>[k,v])),media:'媒体库'}
 const templates=['1','2','3','4','5','6','7','8','9','author','board','horizon'].map(n=>({url:'/img/'+n+'.jpg',name:'示例 '+n,mime:'image/jpeg'}))
 export async function admin(){

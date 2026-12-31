@@ -1,9 +1,9 @@
-import {asset,demo} from './paths.js?v=5'
-import {esc as e} from './model.js?v=5'
+import {asset,demo} from './paths.js?v=6'
+import {esc as e} from './model.js?v=6'
 export const $=(q,root=document)=>root.querySelector(q)
 export const $$=(q,root=document)=>[...root.querySelectorAll(q)]
 export async function api(path,data,method='POST'){
- if(demo)return (await import('./cloud.js?v=5')).request(path,data,method)
+ if(demo)return (await import('./cloud.js?v=6')).request(path,data,method)
  const res=await fetch('/api/'+path,{method:data?method:'GET',headers:{'X-Blog':'local','Content-Type':data instanceof File?data.type:'application/json'},body:data instanceof File?data:JSON.stringify(data)})
  const obj=await res.json()
  if(!res.ok)throw Error(obj.error||'请求失败')

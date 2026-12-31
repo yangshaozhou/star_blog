@@ -39,7 +39,7 @@ export function trackPointer(root){
  function move(event){
    if(event.pointerType!=='mouse'||event.buttons||!fine.matches||reduced.matches)return clear()
    const next=event.target.closest(region)
-   if(!next)return clear()
+   if(!next||next.matches('.show-post .hero'))return clear()
    if(area!==next){
      clear()
      layer=next.querySelector('.planet,img')

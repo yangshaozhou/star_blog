@@ -9,3 +9,10 @@ export function nearestSlide(cards,scrollLeft){
   }
   return best
 }
+
+// The caller supplies public posts newest first. Keep date order within each
+// group and never select a moment or a post without a usable cover.
+export function leadPosts(posts){
+ const covered=posts.filter(p=>p.type==='post'&&!p.draft&&p.cover)
+ return [...covered.filter(p=>p.pinned),...covered.filter(p=>!p.pinned)].slice(0,4)
+}

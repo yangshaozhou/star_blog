@@ -19,7 +19,7 @@ const frames=[...document.querySelectorAll('iframe')]
 const out=document.querySelector('output')
 window.addEventListener('load',async()=>{
  try{
-  const motion=await import('/star_blog/motion.js?v=5')
+  const motion=await import('/star_blog/motion.js?v=6')
   for(let i=0;i<60&&frames.some(f=>!f.contentDocument.querySelector('main h1'));i++){
     await new Promise(resolve=>setTimeout(resolve,25))
   }
@@ -45,7 +45,25 @@ window.addEventListener('load',async()=>{
    ticker.push([p.top<b.top,p.top>=63,Math.abs(p.bottom-b.bottom)<1,panel.contains(hit)])
    panel.querySelector('button').click()
   }
-  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker})
+  w.scrollTo({top:0,behavior:'instant'})
+  const buttons=[...d.querySelectorAll('.dots button')]
+  const slides=[]
+  for(const button of buttons.slice(1)){
+   button.click()
+   const current=d.querySelector('.feature-frame.current')
+   const img=current.querySelector('img')
+   const bounds=current.querySelector('.feature-image').getBoundingClientRect()
+   const article=d.querySelector('.feature-copy h2 a')
+   const feedback=d.querySelector('.feature-count')
+   slides.push([bounds.left===0&&bounds.top===0&&bounds.width===w.innerWidth&&bounds.height===w.innerHeight,
+     new URL(img.src).pathname.startsWith('/star_blog/'),article.pathname.startsWith('/star_blog/')&&feedback.pathname===article.pathname,
+     d.querySelector('.ticker').hidden&&d.querySelector('.intro').inert,
+     d.querySelectorAll('.feature-frame.current').length===1&&button.ariaCurrent==='true',
+     !motion.reduced.matches||w.getComputedStyle(img).transitionDuration==='0s'])
+  }
+  d.querySelector('.actions [data-do=next]').click()
+  const restored=!d.querySelector('.ticker').hidden&&!d.querySelector('.intro').inert&&!d.querySelector('.feature-frame.current')
+  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker,slides,restored})
  }catch(e){out.textContent=e.message}
 })
 </script>`
@@ -66,7 +84,9 @@ try{
    const {stdout}=await promisify(execFile)(chrome,args,{timeout:35000,maxBuffer:1024*1024})
    const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
    console.log(reduced?'Reduced motion:':'Default motion:',result)
-   const {motion,ticker}=JSON.parse(result)
+   const {motion,ticker,slides,restored}=JSON.parse(result)
+   assert.equal(restored,true)
+   assert.deepEqual(slides,Array(4).fill([true,true,true,true,true,true]))
    assert.deepEqual(ticker,Array(2).fill([true,true,true,true]))
    if(reduced)assert.deepEqual(motion,['instant',...Array(3).fill([true,'none','0s','none',0,true])])
  }

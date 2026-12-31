@@ -42,14 +42,14 @@ output('.nojekyll','')
 output('hosting.js','export const base='+JSON.stringify(base)+'\nexport const routes='+JSON.stringify([...paths].map(encodeURI))+'\n')
 for(const file of ['admin.js','app.js','carousel.js','map.js','motion.js','model.js','paths.js','cloud.js','publisher.js','rules.js','style.css','ui.js']){
  const source=readFileSync(resolve(root,'public',file),'utf8')
- output(file,source.replace(/(\.\/[a-z-]+\.js)'/g,"$1?v=5'"))
+ output(file,source.replace(/(\.\/[a-z-]+\.js)'/g,"$1?v=6'"))
 }
 for(const file of ['logo.svg','board.jpg','author.jpg','horizon.jpg',...Array.from({length:9},(_,i)=>(i+1)+'.jpg')]){
  output('img/'+file,readFileSync(resolve(root,'public/img',file)))
 }
 for(let i=0;i<3;i++)output('sound/'+i+'.wav',ambient(i))
 const html=readFileSync(resolve(root,'public/index.html'),'utf8')
- .replaceAll('href="/','href="'+base+'/').replaceAll('src="/','src="'+base+'/').replace('/app.js"','/app.js?v=5"').replace('/style.css"','/style.css?v=5"')
+ .replaceAll('href="/','href="'+base+'/').replaceAll('src="/','src="'+base+'/').replace('/app.js"','/app.js?v=6"').replace('/style.css"','/style.css?v=6"')
  .replace('<head>',`<head>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: https://raw.githubusercontent.com; media-src 'self' blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'self'">`)

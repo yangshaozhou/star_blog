@@ -1,9 +1,9 @@
-import {base} from './hosting.js?v=5'
-import {initMotion,reduced,scrollBehavior} from './motion.js?v=5'
-import {site,localPath,asset,demo} from './paths.js?v=5'
-import {slideOffset,nearestSlide} from './carousel.js?v=5'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=5'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=5'
+import {base} from './hosting.js?v=6'
+import {initMotion,reduced,scrollBehavior} from './motion.js?v=6'
+import {site,localPath,asset,demo} from './paths.js?v=6'
+import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=6'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=6'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=6'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -94,23 +94,77 @@ function home(){
  const progress=Math.min(100,Math.max(0,Math.floor((Date.now()-Date.parse(S.since))/3155760000)))
  const groups=showcase()
  const latest=(type,en,name)=>{const list=posts.filter(r=>r.kind===type||(type==='image'&&r.kind==='gallery'));return list.length?sectionHeading(en,name)+'<div class="grid three">'+cards(list.slice(0,6))+'</div>':''}
- return `<section class="hero"><div class="planet"><i></i><i></i><i></i></div><div class="intro">${intro}</div></section>
- <div class="frame home"><div class="controls"><div class="pill dots">${[0,...moments.slice(0,4)].map((m,i)=>opt('slide:'+i,i?'<span aria-label="动态 '+i+'"></span>':'<i class="sr">首页介绍</i>'+icon('home'),i?'':'active')).join('')}</div>
- ${ticker()}<div class="actions">${btn('prev','上一张','prev')}${btn('next','下一张','next')}${btn('play','自动轮播','play')}
+ leads=leadPosts(posts)
+ const markers=[null,...leads].map((p,i)=>`<button data-do="slide:${i}" aria-label="${p?'第 '+(i+1)+' 张 · '+e(p.title):'首页介绍'}" aria-current="${!i}" class="${i?'':'active'}">${i?'<span></span>':icon('home')}</button>`).join('')
+ return `<div class="front-stage">
+ <div class="feature-backdrop" aria-hidden="true">${leads.map(p=>`<div class="feature-frame" style="--cover-tone:${e(p.color)}"><div class="feature-image"></div></div>`).join('')}</div>
+ <section class="hero" aria-label="首页轮播"><div class="planet"><i></i><i></i><i></i></div><div class="intro">${intro}</div><div class="feature-copy" hidden></div></section>
+ <div class="frame home"><div class="controls"><div class="pill dots">${markers}</div>
+ ${ticker()}<div class="feature-comments" hidden></div>
+ <div class="actions">${leads.length?btn('prev','上一张','prev')+btn('next','下一张','next')+btn('play','自动轮播','play'):''}
  <div class="pill tabs">${opt('site',icon('user',14)+' 站点','active')+opt('friends',icon('link',14)+' 友链','')}</div></div></div>
- <div id="recent"></div>${groups}
+ <div id="recent"></div></div></div>
+ <div class="frame">${groups}
  ${latest('image','NEW IMAGE','最新图文动态')}${latest('video','NEW VIDEO','最新视频动态')}
  ${sectionHeading('OUR MIND','走心评论')}<div class="grid">${mindCards(featured().slice(0,6))}</div><div class="center">${a('/mindful/','＋ 更多走心评论','pill')} ${a('/board/','留下温度不虚此行','pill hot')}</div>
  ${sectionHeading('OUR TIME','共赴十年之约')}<div class="ten">${e(S.since)} <progress value="${progress}" max="100"></progress> ${progress}%</div></div>`
 }
-let slide=0,playing,homeHTML,cardObserver
+let slide=0,playing,leads=[],cardObserver,closeTicker
+function leadCopy(p){
+ const c=byId(p.category)
+ return `<div class="feature-meta pill">${icon(p.kind,15)} ${a(catPath(c),c.name)}<span>✦</span><time>${date(p)}</time>
+ <a href="${e(site(urlOf(p)))}" aria-label="查看文章" class="read-feature">${icon('open',14)}</a></div>
+ <h2>${a(urlOf(p),p.title)}</h2>${p.summary?'<p>'+e(p.summary)+'</p>':''}`
+}
+function leadComments(p){
+ const list=forPost(p.id)
+ return list.slice(0,5).map(c=>`<a class="reader" href="${e(site(targetOf(c)))}" aria-label="${e(c.name)} 的评论">
+ ${initial(c)}<span class="reader-note glass"><b>${e(c.name)} ✦ ${date(c)} ${icon('open',14)}</b><span>${e(c.body)}</span></span></a>`).join('')+
+ a(urlOf(p)+'#comments',list.length?list.length+' 条评论':'查看评论','feature-count')
+}
 function goSlide(i){
- const list=moments.slice(0,4)
- slide=(Number(i)+list.length+1)%(list.length+1)
- const m=list[slide-1]
- $('.intro').innerHTML=m?link(urlOf(m),`<div class="greeting">${avatar()} ${e(S.author)} ✦ ${date(m)}</div><h1>${e(m.mood||'瞬间动态')}</h1><p>${e(m.body)}</p>`):homeHTML
- $('.planet').style.setProperty('--scene',m&&m.gallery?'url("'+asset(split(m.gallery)[0])+'")':'none')
- $$('.dots button').forEach((b,j)=>b.classList.toggle('active',slide===j))
+ const count=leads.length+1
+ const next=(Number(i)+count)%count
+ if(next===slide)return
+ slide=next
+ const p=leads[slide-1],stage=$('.front-stage'),copy=$('.feature-copy'),feedback=$('.feature-comments')
+ const ticker=$('.ticker')
+ if(ticker){
+   closeTicker()
+   ticker.hidden=!!p
+ }
+ stage.classList.toggle('show-post',!!p)
+ head.classList.toggle('on-cover',!!p)
+ $('.intro').inert=!!p
+ copy.hidden=feedback.hidden=!p
+ copy.innerHTML=p?leadCopy(p):''
+ feedback.innerHTML=p?leadComments(p):''
+ $$('.feature-frame',stage).forEach((frame,index)=>{
+   const active=index===slide-1
+   // Request only visited covers. A late load can affect only its own
+   // frame, never the selected article or its palette.
+   if(active&&!$('img',frame)){
+     const image=new Image()
+     image.alt=''
+     image.decoding='async'
+     image.onload=()=>image.classList.add('ready')
+     image.onerror=()=>image.remove()
+     $('.feature-image',frame).append(image)
+     image.src=asset(p.cover)
+   }
+   frame.classList.toggle('current',active)
+ })
+ $$('.dots button').forEach((b,j)=>{
+   b.classList.toggle('active',slide===j)
+   b.setAttribute('aria-current',String(slide===j))
+ })
+}
+function advanceHome(){
+ if(document.hidden||panelOpen||$('dialog').open)return
+ const hero=$('.hero')
+ if(hero.getBoundingClientRect().bottom<100||hero.matches(':focus-within')||
+   $('.controls').querySelector('.ticker.is-open,.reader:hover,.feature-comments:focus-within'))return
+ goSlide(slide+1)
 }
 function recent(friend=false){
  if(cardObserver)for(const tile of $$('.recent > .tile'))cardObserver.unobserve(tile)
@@ -144,7 +198,7 @@ function initTicker(){
  function resume(){
    clearInterval(timer)
    if(!opened&&!reduced.matches&&items.length>1)timer=setInterval(()=>{
-     if(document.hidden||root.contains(document.activeElement))return
+     if(root.hidden||document.hidden||root.contains(document.activeElement))return
      n=(n+1)%items.length
      trigger.innerHTML=previewMoment(items[n])
    },5200)
@@ -220,9 +274,20 @@ function initTicker(){
  window.addEventListener('pagehide',()=>close())
  reduced.addEventListener('change',resume)
  resume()
+ return close
 }
 function initHome(){
- homeHTML=$('.intro').innerHTML;recent();initShowcase();initTicker()
+ recent();initShowcase();closeTicker=initTicker()
+ const hero=$('.hero')
+ let touch
+ hero.addEventListener('touchstart',ev=>{touch=ev.touches.length===1?ev.touches[0]:null},{passive:true})
+ hero.addEventListener('touchcancel',()=>{touch=null},{passive:true})
+ hero.addEventListener('touchend',ev=>{
+   if(!touch||ev.touches.length)return
+   const end=ev.changedTouches[0],dx=end.clientX-touch.clientX,dy=end.clientY-touch.clientY
+   touch=null
+   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)goSlide(slide+(dx<0?1:-1))
+ },{passive:true})
 }
 function route(){
  if(!key&&!query.has('s'))return home()
@@ -277,7 +342,7 @@ async function act(b){
  if(cmd==='next'||cmd==='prev')goSlide(slide+(cmd==='next'?1:-1))
  if(cmd==='play'){
  if(playing){clearInterval(playing);playing=null;b.innerHTML=icon('play');b.ariaLabel=b.title='自动轮播'}
- else{goSlide(slide+1);playing=setInterval(()=>{if(!document.hidden&&!$('.intro').matches(':focus-within'))goSlide(slide+1)},5000);b.innerHTML=icon('pause');b.ariaLabel=b.title='暂停轮播'}
+ else{goSlide(slide+1);playing=setInterval(advanceHome,5000);b.innerHTML=icon('pause');b.ariaLabel=b.title='暂停轮播'}
  }
  if(['site','friends'].includes(cmd))recent(cmd==='friends')
  if(['profile','activity'].includes(cmd)){
@@ -338,8 +403,8 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=5')
-   const {admin}=await import('./admin.js?v=5')
+   const {login}=await import('./cloud.js?v=6')
+   const {admin}=await import('./admin.js?v=6')
    login(admin)
    return
  }
@@ -352,7 +417,7 @@ async function start(){
      if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
    }catch{/* Keep the restored document available when offline. */}
  })
- if(key==='admin'){const {admin}=await import('./admin.js?v=5');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=6');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
@@ -360,7 +425,7 @@ async function start(){
  if($('.hero'))initHome()
  cardObserver=initMotion(main,base)
  if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=5')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if($('#map'))(await import('./map.js?v=6')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))

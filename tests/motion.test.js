@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {leadPosts} from '../public/carousel.js'
 const match=matches=>Object.assign(new EventTarget(),{matches})
 const reduce=match(false),fine=match(true)
 globalThis.matchMedia=q=>q.includes('reduced-motion')?reduce:fine
@@ -25,7 +26,7 @@ function fire(target,name,props={}){
 }
 test('单帧合并移动，离开、触摸、减弱动态和缓存恢复时清除位移，不重复绑定或取消导航',()=>{
  const classes=new Set(),frames=new Map(),layer={style:{removeProperty(k){delete this[k]}}}
- const area={matches:()=>true,querySelector:()=>layer,contains:()=>false,getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})}
+ const area={matches:selector=>selector==='.hero',querySelector:()=>layer,contains:()=>false,getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})}
  const root=Object.assign(new EventTarget(),{closest:()=>area,querySelector:()=>area})
  globalThis.location=from
  globalThis.document=Object.assign(new EventTarget(),{body:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}}})
@@ -117,4 +118,16 @@ test('滚动恢复只作用于同一历史条目，已有位置、锚点和刷�
  location.hash=''
  visit('a',0)
  assert.deepEqual(restored,[{top:729.5,behavior:'instant'}])
+})
+
+test('首页特写最多四篇，置顶优先，排除草稿、无封面文章和瞬间',()=>{
+ const posts=Array.from({length:9},(_,i)=>({id:i,type:'post',cover:'/img/1.jpg'}))
+ posts[0].draft=true
+ posts[1].cover=''
+ posts[2].type='moment'
+ posts[4].pinned=true
+ posts[7].pinned=true
+ assert.deepEqual(leadPosts(posts).map(r=>r.id),[4,7,3,5])
+ assert.deepEqual(leadPosts(posts.slice(0,3)),[])
+ assert.deepEqual(posts.map(r=>r.id),[0,1,2,3,4,5,6,7,8])
 })
