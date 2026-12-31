@@ -19,7 +19,7 @@ const frames=[...document.querySelectorAll('iframe')]
 const out=document.querySelector('output')
 window.addEventListener('load',async()=>{
  try{
-  const motion=await import('/star_blog/motion.js?v=6')
+  const motion=await import('/star_blog/motion.js?v=7')
   for(let i=0;i<60&&frames.some(f=>!f.contentDocument.querySelector('main h1'));i++){
     await new Promise(resolve=>setTimeout(resolve,25))
   }
@@ -47,7 +47,7 @@ window.addEventListener('load',async()=>{
   }
   w.scrollTo({top:0,behavior:'instant'})
   const buttons=[...d.querySelectorAll('.dots button')]
-  const slides=[]
+  const slides=[],glass=[]
   for(const button of buttons.slice(1)){
    button.click()
    const current=d.querySelector('.feature-frame.current')
@@ -55,6 +55,27 @@ window.addEventListener('load',async()=>{
    const bounds=current.querySelector('.feature-image').getBoundingClientRect()
    const article=d.querySelector('.feature-copy h2 a')
    const feedback=d.querySelector('.feature-count')
+   const readers=[...d.querySelectorAll('.reader')]
+   if(readers.length){
+     const reader=readers.at(-1)
+     reader.dispatchEvent(new w.PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}))
+     const surface=d.querySelector('.reader-note'),style=w.getComputedStyle(surface)
+     const layout=surface.offsetWidth===surface.parentElement.offsetWidth&&surface.offsetHeight===240
+     const shown=!surface.inert&&surface.querySelector('p').textContent.length>0
+     const sameLink=surface.querySelector('a').href===reader.href
+     const frosted=style.backdropFilter.includes('blur(12px)')&&style.backgroundColor==='rgba(255, 255, 255, 0.05)'
+     d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}))
+     const closed=surface.inert
+     const touch=new w.PointerEvent('click',{bubbles:true,cancelable:true,pointerType:'touch',detail:1})
+     reader.dispatchEvent(touch)
+     const touchPreview=touch.defaultPrevented&&!surface.inert
+     d.body.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}))
+     const outside=surface.inert
+     reader.focus({preventScroll:true})
+     const keyPreview=!surface.inert&&reader.getAttribute('aria-describedby')==='reader-text'
+     feedback.focus({preventScroll:true})
+     glass.push([layout,shown,sameLink,frosted,closed,touchPreview,outside,keyPreview,surface.inert])
+   }
    slides.push([bounds.left===0&&bounds.top===0&&bounds.width===w.innerWidth&&bounds.height===w.innerHeight,
      new URL(img.src).pathname.startsWith('/star_blog/'),article.pathname.startsWith('/star_blog/')&&feedback.pathname===article.pathname,
      d.querySelector('.ticker').hidden&&d.querySelector('.intro').inert,
@@ -63,7 +84,7 @@ window.addEventListener('load',async()=>{
   }
   d.querySelector('.actions [data-do=next]').click()
   const restored=!d.querySelector('.ticker').hidden&&!d.querySelector('.intro').inert&&!d.querySelector('.feature-frame.current')
-  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker,slides,restored})
+  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker,slides,glass,restored})
  }catch(e){out.textContent=e.message}
 })
 </script>`
@@ -84,7 +105,9 @@ try{
    const {stdout}=await promisify(execFile)(chrome,args,{timeout:35000,maxBuffer:1024*1024})
    const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
    console.log(reduced?'Reduced motion:':'Default motion:',result)
-   const {motion,ticker,slides,restored}=JSON.parse(result)
+   const {motion,ticker,slides,glass,restored}=JSON.parse(result)
+   assert.ok(glass.length>0)
+   for(const preview of glass)assert.deepEqual(preview,Array(9).fill(true))
    assert.equal(restored,true)
    assert.deepEqual(slides,Array(4).fill([true,true,true,true,true,true]))
    assert.deepEqual(ticker,Array(2).fill([true,true,true,true]))

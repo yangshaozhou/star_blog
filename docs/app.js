@@ -1,9 +1,9 @@
-import {base} from './hosting.js?v=6'
-import {initMotion,reduced,scrollBehavior} from './motion.js?v=6'
-import {site,localPath,asset,demo} from './paths.js?v=6'
-import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=6'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=6'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=6'
+import {base} from './hosting.js?v=7'
+import {initMotion,reduced,scrollBehavior} from './motion.js?v=7'
+import {site,localPath,asset,demo} from './paths.js?v=7'
+import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=7'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=7'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=7'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -118,9 +118,66 @@ function leadCopy(p){
 }
 function leadComments(p){
  const list=forPost(p.id)
- return list.slice(0,5).map(c=>`<a class="reader" href="${e(site(targetOf(c)))}" aria-label="${e(c.name)} 的评论">
- ${initial(c)}<span class="reader-note glass"><b>${e(c.name)} ✦ ${date(c)} ${icon('open',14)}</b><span>${e(c.body)}</span></span></a>`).join('')+
- a(urlOf(p)+'#comments',list.length?list.length+' 条评论':'查看评论','feature-count')
+ const readers=list.slice(0,5).map(c=>`<a class="reader" data-comment="${c.id}" href="${e(site(targetOf(c)))}" aria-label="${e(c.name)} 的评论">${initial(c)}</a>`).join('')
+ const sheet=readers?`<div class="reader-note" inert>
+   <a class="reader-meta" href="#comments"><span></span> ✦ <time></time>${icon('open',14)}</a>
+   <p id="reader-text"></p>
+ </div>`:''
+ return readers+sheet+a(urlOf(p)+'#comments',list.length?list.length+' 条评论':'查看评论','feature-count')
+}
+
+// One glass surface spans both the comment preview and the row of readers.
+// Only its text changes as the pointer travels between avatars.
+function initReaders(){
+ const group=$('.feature-comments')
+ function show(reader){
+   const sheet=$('.reader-note',group)
+   const comment=byId(reader.dataset.comment)
+   if(!sheet||!comment)return
+   const meta=$('.reader-meta',sheet)
+   meta.href=reader.href
+   $('span',meta).textContent=comment.name
+   $('time',meta).textContent=date(comment)
+   $('p',sheet).textContent=comment.body
+   for(const el of $$('.reader',group)){
+     el.classList.toggle('selected',el===reader)
+     if(el===reader)el.setAttribute('aria-describedby','reader-text')
+     else el.removeAttribute('aria-describedby')
+   }
+   sheet.inert=false
+ }
+ function dismiss(){
+   const sheet=$('.reader-note:not([inert])',group)
+   if(!sheet)return
+   const reader=$('.selected',group)
+   if(sheet.contains(document.activeElement))reader?.focus({preventScroll:true})
+   reader?.classList.remove('selected')
+   reader?.removeAttribute('aria-describedby')
+   sheet.inert=true
+ }
+ group.onpointerover=ev=>{
+   const reader=ev.target.closest('.reader')
+   if(reader&&ev.pointerType==='mouse'&&!reader.contains(ev.relatedTarget))show(reader)
+ }
+ group.onpointerleave=ev=>{
+   if(ev.pointerType==='mouse'&&!group.querySelector(':focus-visible'))dismiss()
+ }
+ group.addEventListener('focusin',ev=>{
+   if(ev.target.matches('.reader:focus-visible'))show(ev.target)
+   if(ev.target.matches('.feature-count'))dismiss()
+ })
+ group.addEventListener('focusout',ev=>{if(!group.contains(ev.relatedTarget))dismiss()})
+ group.onclick=ev=>{
+   const reader=ev.target.closest('.reader')
+   if(!reader||reader.classList.contains('selected')||!ev.detail)return
+   if(ev.pointerType==='touch'||ev.pointerType==='pen'||matchMedia('(hover:none)').matches){
+     ev.preventDefault()
+     show(reader)
+   }
+ }
+ document.addEventListener('pointerdown',ev=>{if(!group.contains(ev.target))dismiss()},{passive:true})
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape')dismiss()})
+ window.addEventListener('pagehide',dismiss)
 }
 function goSlide(i){
  const count=leads.length+1
@@ -163,7 +220,7 @@ function advanceHome(){
  if(document.hidden||panelOpen||$('dialog').open)return
  const hero=$('.hero')
  if(hero.getBoundingClientRect().bottom<100||hero.matches(':focus-within')||
-   $('.controls').querySelector('.ticker.is-open,.reader:hover,.feature-comments:focus-within'))return
+   $('.controls').querySelector('.ticker.is-open,.reader-note:not([inert]),.feature-comments:focus-within'))return
  goSlide(slide+1)
 }
 function recent(friend=false){
@@ -277,7 +334,7 @@ function initTicker(){
  return close
 }
 function initHome(){
- recent();initShowcase();closeTicker=initTicker()
+ recent();initShowcase();closeTicker=initTicker();initReaders()
  const hero=$('.hero')
  let touch
  hero.addEventListener('touchstart',ev=>{touch=ev.touches.length===1?ev.touches[0]:null},{passive:true})
@@ -403,8 +460,8 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=6')
-   const {admin}=await import('./admin.js?v=6')
+   const {login}=await import('./cloud.js?v=7')
+   const {admin}=await import('./admin.js?v=7')
    login(admin)
    return
  }
@@ -417,7 +474,7 @@ async function start(){
      if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
    }catch{/* Keep the restored document available when offline. */}
  })
- if(key==='admin'){const {admin}=await import('./admin.js?v=6');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=7');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
@@ -425,7 +482,7 @@ async function start(){
  if($('.hero'))initHome()
  cardObserver=initMotion(main,base)
  if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=6')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if($('#map'))(await import('./map.js?v=7')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))

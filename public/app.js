@@ -118,9 +118,66 @@ function leadCopy(p){
 }
 function leadComments(p){
  const list=forPost(p.id)
- return list.slice(0,5).map(c=>`<a class="reader" href="${e(site(targetOf(c)))}" aria-label="${e(c.name)} 的评论">
- ${initial(c)}<span class="reader-note glass"><b>${e(c.name)} ✦ ${date(c)} ${icon('open',14)}</b><span>${e(c.body)}</span></span></a>`).join('')+
- a(urlOf(p)+'#comments',list.length?list.length+' 条评论':'查看评论','feature-count')
+ const readers=list.slice(0,5).map(c=>`<a class="reader" data-comment="${c.id}" href="${e(site(targetOf(c)))}" aria-label="${e(c.name)} 的评论">${initial(c)}</a>`).join('')
+ const sheet=readers?`<div class="reader-note" inert>
+   <a class="reader-meta" href="#comments"><span></span> ✦ <time></time>${icon('open',14)}</a>
+   <p id="reader-text"></p>
+ </div>`:''
+ return readers+sheet+a(urlOf(p)+'#comments',list.length?list.length+' 条评论':'查看评论','feature-count')
+}
+
+// One glass surface spans both the comment preview and the row of readers.
+// Only its text changes as the pointer travels between avatars.
+function initReaders(){
+ const group=$('.feature-comments')
+ function show(reader){
+   const sheet=$('.reader-note',group)
+   const comment=byId(reader.dataset.comment)
+   if(!sheet||!comment)return
+   const meta=$('.reader-meta',sheet)
+   meta.href=reader.href
+   $('span',meta).textContent=comment.name
+   $('time',meta).textContent=date(comment)
+   $('p',sheet).textContent=comment.body
+   for(const el of $$('.reader',group)){
+     el.classList.toggle('selected',el===reader)
+     if(el===reader)el.setAttribute('aria-describedby','reader-text')
+     else el.removeAttribute('aria-describedby')
+   }
+   sheet.inert=false
+ }
+ function dismiss(){
+   const sheet=$('.reader-note:not([inert])',group)
+   if(!sheet)return
+   const reader=$('.selected',group)
+   if(sheet.contains(document.activeElement))reader?.focus({preventScroll:true})
+   reader?.classList.remove('selected')
+   reader?.removeAttribute('aria-describedby')
+   sheet.inert=true
+ }
+ group.onpointerover=ev=>{
+   const reader=ev.target.closest('.reader')
+   if(reader&&ev.pointerType==='mouse'&&!reader.contains(ev.relatedTarget))show(reader)
+ }
+ group.onpointerleave=ev=>{
+   if(ev.pointerType==='mouse'&&!group.querySelector(':focus-visible'))dismiss()
+ }
+ group.addEventListener('focusin',ev=>{
+   if(ev.target.matches('.reader:focus-visible'))show(ev.target)
+   if(ev.target.matches('.feature-count'))dismiss()
+ })
+ group.addEventListener('focusout',ev=>{if(!group.contains(ev.relatedTarget))dismiss()})
+ group.onclick=ev=>{
+   const reader=ev.target.closest('.reader')
+   if(!reader||reader.classList.contains('selected')||!ev.detail)return
+   if(ev.pointerType==='touch'||ev.pointerType==='pen'||matchMedia('(hover:none)').matches){
+     ev.preventDefault()
+     show(reader)
+   }
+ }
+ document.addEventListener('pointerdown',ev=>{if(!group.contains(ev.target))dismiss()},{passive:true})
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape')dismiss()})
+ window.addEventListener('pagehide',dismiss)
 }
 function goSlide(i){
  const count=leads.length+1
@@ -163,7 +220,7 @@ function advanceHome(){
  if(document.hidden||panelOpen||$('dialog').open)return
  const hero=$('.hero')
  if(hero.getBoundingClientRect().bottom<100||hero.matches(':focus-within')||
-   $('.controls').querySelector('.ticker.is-open,.reader:hover,.feature-comments:focus-within'))return
+   $('.controls').querySelector('.ticker.is-open,.reader-note:not([inert]),.feature-comments:focus-within'))return
  goSlide(slide+1)
 }
 function recent(friend=false){
@@ -277,7 +334,7 @@ function initTicker(){
  return close
 }
 function initHome(){
- recent();initShowcase();closeTicker=initTicker()
+ recent();initShowcase();closeTicker=initTicker();initReaders()
  const hero=$('.hero')
  let touch
  hero.addEventListener('touchstart',ev=>{touch=ev.touches.length===1?ev.touches[0]:null},{passive:true})
