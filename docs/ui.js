@@ -1,9 +1,9 @@
-import {asset,demo} from './paths.js?v=9'
-import {esc as e} from './model.js?v=9'
+import {asset,demo} from './paths.js?v=10'
+import {esc as e} from './model.js?v=10'
 export const $=(q,root=document)=>root.querySelector(q)
 export const $$=(q,root=document)=>[...root.querySelectorAll(q)]
 export async function api(path,data,method='POST'){
- if(demo)return (await import('./cloud.js?v=9')).request(path,data,method)
+ if(demo)return (await import('./cloud.js?v=10')).request(path,data,method)
  const res=await fetch('/api/'+path,{method:data?method:'GET',headers:{'X-Blog':'local','Content-Type':data instanceof File?data.type:'application/json'},body:data instanceof File?data:JSON.stringify(data)})
  const obj=await res.json()
  if(!res.ok)throw Error(obj.error||'请求失败')
@@ -19,6 +19,9 @@ export function modal(html,cls=''){
  if(!d.open)d.showModal()
 }
 const paths={
+ paper:'M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 5h4',
+ flame:'M12 2C12 9 4 9 4 15a8 7 0 0 0 16 0c0-3-1-6-3-8l-1 4Q16 6 12 2ZM12 14c0 2-3 3-3 5a3 3 0 0 0 6 0q0-2-3-5Z',
+ tag:'M3 4q0-1 1-1h8l10 10-9 9L3 12ZM9 8a1 1 0 1 0-2 0 1 1 0 1 0 2 0',
  train:'M5 17V5Q5 2 12 2T19 5V17Q19 19 17 19H7Q5 19 5 17ZM5 11H19M12 3V11M9 19L6 22M15 19L18 22M9 15h.1M15 15h.1',
  sun:'M12 1v1m0 20v1M1 12h1m20 0h1M4 4l1 1m14 14 1 1M4 20l1-1M19 5l1-1M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
  moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',

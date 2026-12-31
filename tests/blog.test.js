@@ -48,7 +48,7 @@ test('本机服务提供静态模块与深链，数据库和项目文件不公�
  for(const url of ['/','/category/photo/','/82051/','/admin/','/think/logos/','/?s=test']){
    assert.match(await (await get(url)).text(),/type="module" src="\/app.js"/)
  }
- for(const path of ['/ui.js','/app.js','/admin.js','/carousel.js','/model.js','/map.js','/style.css','/img/logo.svg']){
+ for(const path of ['/ui.js','/app.js','/admin.js','/carousel.js','/panel.js','/model.js','/map.js','/style.css','/img/logo.svg']){
    const res=await get(path)
    assert.equal(res.status,200)
    assert.doesNotMatch(res.headers.get('content-type'),/html/)

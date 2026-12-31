@@ -19,7 +19,7 @@ const frames=[...document.querySelectorAll('iframe')]
 const out=document.querySelector('output')
 window.addEventListener('load',async()=>{
  try{
-  const motion=await import('/star_blog/motion.js?v=9')
+  const motion=await import('/star_blog/motion.js?v=10')
   for(let i=0;i<60&&frames.some(f=>!f.contentDocument.querySelector('main h1'));i++){
     await new Promise(resolve=>setTimeout(resolve,25))
   }
@@ -69,7 +69,7 @@ window.addEventListener('load',async()=>{
      const shown=!surface.inert&&surface.querySelector('p').textContent.length>0
      const sameLink=surface.querySelector('a').href===reader.href
      const frosted=style.backdropFilter.includes('blur(12px)')&&style.backgroundColor==='rgba(255, 255, 255, 0.05)'
-     d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}))
+     reader.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
      const closed=surface.inert
      const touch=new w.PointerEvent('click',{bubbles:true,cancelable:true,pointerType:'touch',detail:1})
      reader.dispatchEvent(touch)
@@ -89,7 +89,40 @@ window.addEventListener('load',async()=>{
   }
   d.querySelector('.actions [data-do=next]').click()
   const restored=!d.querySelector('.ticker').hidden&&!d.querySelector('.intro').inert&&!d.querySelector('.feature-frame.current')
-  out.textContent=JSON.stringify({motion:[motion.scrollBehavior(),...checks],ticker,slides,glass,restored,zoom})
+  const activity=frames.map(f=>{
+    const page=f.contentDocument,win=f.contentWindow
+    const click=cmd=>page.querySelector('[data-do="'+cmd+'"]').click()
+    click('panel')
+    const box=page.querySelector('#activity'),body=box.querySelector('.panel-body')
+    const cards=[...body.querySelectorAll('.panel-columns>.panel-card')]
+    const rows=box.querySelectorAll('.panel-timeline a')
+    const columns=cards.map(card=>card.offsetTop)
+    const mobile=win.innerWidth<700
+    const layout=mobile?columns[0]<columns[1]&&columns[1]<columns[2]:columns.every(y=>y===columns[0])
+    const links=[...box.querySelectorAll('a')].every(a=>a.pathname.startsWith('/star_blog/')&&!a.pathname.includes('/admin/'))
+    const watermark=cards.every(c=>c.querySelector(':scope>.ico').getBoundingClientRect().width>0)
+    const fit=body.scrollWidth<=body.clientWidth
+    const axis=rows.length>0&&win.getComputedStyle(rows[0],'::before').width==='1px'
+    const fold=box.querySelector('[data-do=fold]')
+    let comments=true
+    if(mobile&&fold){
+      const strip=box.querySelector('.panel-comments>div')
+      const height=strip.offsetHeight
+      fold.click()
+      comments=strip.offsetHeight>height&&fold.ariaExpanded==='true'
+      fold.click()
+    }
+    const month=box.querySelector('.panel-months button')
+    const before=box.querySelector('.panel-calendar h2').textContent
+    month?.click()
+    const changed=!month||box.querySelector('.panel-calendar h2').textContent!==before
+    click('mine')
+    const mine=box.querySelector('.panel-personal a[href="/star_blog/82051/"]')!==null
+    click('global')
+    box.querySelector('input').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+    return [layout,links,watermark,fit,axis,comments,changed,mine,box.hidden&&!page.querySelector('main').inert]
+  })
+  out.textContent=JSON.stringify({activity,motion:[motion.scrollBehavior(),...checks],ticker,slides,glass,restored,zoom})
  }catch(e){out.textContent=e.message}
 })
 </script>`
@@ -110,7 +143,8 @@ try{
    const {stdout}=await promisify(execFile)(chrome,args,{timeout:35000,maxBuffer:1024*1024})
    const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
    console.log(reduced?'Reduced motion:':'Default motion:',result)
-   const {motion,ticker,slides,glass,restored,zoom}=JSON.parse(result)
+   const {activity,motion,ticker,slides,glass,restored,zoom}=JSON.parse(result)
+   assert.deepEqual(activity,Array(3).fill(Array(9).fill(true)))
    assert.equal(zoom[0],reduced?'none':'word-zoom')
    assert.deepEqual(zoom.slice(2),['none',true])
    if(!reduced)assert.match(zoom[1],/^view\(|^auto$/)

@@ -1,9 +1,10 @@
-import {base} from './hosting.js?v=9'
-import {initMotion,reduced,scrollBehavior,trackWords} from './motion.js?v=9'
-import {site,localPath,asset,demo} from './paths.js?v=9'
-import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=9'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=9'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=9'
+import {dashboard,interactions,calendar,reading} from './panel.js?v=10'
+import {base} from './hosting.js?v=10'
+import {initMotion,reduced,scrollBehavior,trackWords} from './motion.js?v=10'
+import {site,localPath,asset,demo} from './paths.js?v=10'
+import {leadPosts,slideOffset,nearestSlide} from './carousel.js?v=10'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=10'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=10'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -46,7 +47,7 @@ function header(){
  <a class="brand" href="${site('/')}" aria-label="首页"><img src="${e(asset(S.logo||'/img/logo.svg'))}" alt="">${e(S.name)}</a>
  <div class="tools">${btn('nav','查看菜单','compass','mobile') }${post||key==='board'?link('#comments',icon('comment',21)+'<small>'+forPost(post?.id||0).length+'</small>','desk'):key? '':btn('neighbor','随机访问友链','train','desk')}
  <div class="relative">${btn('theme','切换主题','sun','plain')}<div class="themes glass" hidden>${['auto','dark','light'].map((v,i)=>opt('mode:'+v,['Ⓐ 跟随系统','◕ 始终深色','☀ 始终浅色'][i])).join('')}</div></div>
- ${btn('panel','全站动态面板','menu','plain')}</div></div><section class="panel glass" hidden></section>`
+ <button class="plain" data-do="panel" title="全站动态面板" aria-label="全站动态面板" aria-expanded="false" aria-controls="activity">${icon('menu')}</button></div></div><section id="activity" aria-label="全站动态面板" class="panel glass" hidden></section>`
  theme()
  $$('.group').forEach((el,i)=>{
    el.onpointerenter=ev=>{
@@ -352,21 +353,31 @@ function route(){
 }
 
 function panel(mine=false){
- const saved=JSON.parse(localStorage.own||'[]')
- const items=mine?comments.filter(r=>saved.includes(r.id)||saved.includes(+r.parent)):comments
- const now=new Date(),y=now.getFullYear(),m=now.getMonth(),start=new Date(y,m,1).getDay()
- const calendar=Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{
- const d=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0')
- return posts.some(r=>date(r)===d)?a('/date/'+d+'/',i+1,'active'):'<span>'+ (i+1)+'</span>'
- }).join('')
- const recent=list=>list.map(p=>link(urlOf(p),'<time>'+date(p)+'</time>'+e(p.title))).join('')||empty
- $('.panel').innerHTML=`<div class="line"><span class="pill">👋　${mine?'我的互动':'全站动态面板'}</span>${search()}</div><div class="grid three">${items.slice(0,12).map(c=>link(targetOf(c),initial(c)+'<div><small>'+e(c.name)+'　'+date(c)+' 留言</small><p>'+e(c.body)+'</p></div>','pulse')).join('')||'<p>这里尚无公开互动。</p>'}</div>
- <div class="grid three"><div class="tile">${y} 年 ${m+1} 月<div class="calendar">${Array.from('日一二三四五六').map(d=>'<b>'+d+'</b>').join('')}${'<i></i>'.repeat(start)}${calendar}</div></div><div class="tile archive">最近文章${recent(posts.slice(0,6))}</div><div class="tile archive">置顶文章${recent(posts.filter(p=>p.pinned))}</div></div>
- <div class="tabs pill">${opt('global','全站动态',mine?'':'active')}${demo?'':opt('mine','我的互动',mine?'active':'')}</div>`
+ const box=$('.panel')
+ if(!box.children.length)box.innerHTML=`<div class="panel-top">
+   ${link('/archive/','👋　欢迎来到'+e(S.name)+'，为您导读全站动态 '+icon('next',13),'pill')}${search()}</div>
+   <div class="panel-body"></div>
+   <div class="panel-dock glass">${opt('global',icon('compass')+'全站动态')}${opt('mine',icon('user')+'我的互动')}</div>`
+ const render=c=>link(targetOf(c),initial(c)+'<div><small>'+e(c.name)+'　'+date(c)+' 留言</small><p>'+e(c.body)+'</p></div>','pulse')
+ const body=$('.panel-body')
+ body.innerHTML=(mine?interactions:dashboard)({posts,moments,comments,friends,render})
+ body.scrollTop=0
+ for(const b of $$('.panel-dock button'))b.ariaPressed=String((b.dataset.do==='mine')===mine)
+}
+function togglePanel(on){
+ panelOpen=on
+ $('.panel').hidden=!on
+ const button=$('[data-do="panel"]')
+ button.ariaExpanded=String(on)
+ button.ariaLabel=button.title=on?'关闭全站动态面板':'全站动态面板'
+ button.innerHTML=on?'✕':icon('menu')
+ document.body.classList.toggle('overlay',on)
+ main.inert=$('footer').inert=on
+ if(on)panel()
 }
 function shut(){
- openGroup(-1);$('#nav').classList.remove('expanded');$('.themes').hidden=true;$('.panel').hidden=true;panelOpen=false
- document.body.classList.remove('overlay');$('[data-do="panel"]').innerHTML=icon('menu')
+ openGroup(-1);$('#nav').classList.remove('expanded');$('.themes').hidden=true
+ if(panelOpen)togglePanel(false)
 }
 async function act(b){
  const [cmd,arg,index]=b.dataset.do.split(':')
@@ -389,7 +400,23 @@ async function act(b){
  if(cmd==='mode'){localStorage.theme=arg;theme();$('.themes').hidden=true;return}
  if(cmd==='panel'){
  const was=panelOpen;shut();if(was)return
- panelOpen=true;$('.panel').hidden=false;b.innerHTML='✕';panel();document.body.classList.add('overlay');return
+ togglePanel(true);return
+ }
+ if(cmd==='month'){
+ const dir=b.dataset.dir
+ $('.panel-calendar').outerHTML=calendar(posts,arg)
+ const buttons=$('.panel-months')
+ const nextButton=$('button[data-dir="'+dir+'"]',buttons)||$('button',buttons)
+ nextButton?.focus({preventScroll:true})
+ return
+ }
+ if(cmd==='fold'){
+ const open=b.closest('.panel-comments').classList.toggle('unfolded')
+ b.ariaExpanded=String(open);b.ariaLabel=open?'收起留言':'展开留言'
+ return
+ }
+ if(cmd==='forget'){
+ reading(null);panel(true);$('[data-do="mine"]').focus();return
  }
  if(['global','mine'].includes(cmd))return panel(cmd==='mine')
  if(cmd==='random'||cmd==='neighbor'){
@@ -460,8 +487,8 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=9')
-   const {admin}=await import('./admin.js?v=9')
+   const {login}=await import('./cloud.js?v=10')
+   const {admin}=await import('./admin.js?v=10')
    login(admin)
    return
  }
@@ -474,15 +501,15 @@ async function start(){
      if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
    }catch{/* Keep the restored document available when offline. */}
  })
- if(key==='admin'){const {admin}=await import('./admin.js?v=9');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=10');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
  document.title=(title||S.tagline)+' – '+S.name
  if($('.hero'))initHome()
  cardObserver=initMotion(main,base)
- if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=9')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if(post){reading(post.id);if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
+ if($('#map'))(await import('./map.js?v=10')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))
@@ -498,8 +525,10 @@ async function start(){
  if(ev.key==='Escape'){
    const trigger=ev.target.closest('.dropdown')?.closest('.group')?.querySelector('button')
    const mobile=$('#nav').classList.contains('expanded')
+   const wasPanel=panelOpen
    shut()
-   if(mobile)$('[data-do="nav"]').focus()
+   if(wasPanel)$('[data-do="panel"]').focus()
+   else if(mobile)$('[data-do="nav"]').focus()
    else trigger?.focus()
  }
  if(ev.key==='/'&&!/input|textarea|select/i.test(ev.target.tagName)&&!$('dialog').open){ev.preventDefault();if(!panelOpen)$('[data-do="panel"]').click();$('.panel input').focus()}

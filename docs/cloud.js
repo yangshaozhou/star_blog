@@ -1,7 +1,7 @@
-import {base} from './hosting.js?v=9'
-import {mediaURLs,register,site} from './paths.js?v=9'
-import {publisher,repo,online,types,maxSize} from './publisher.js?v=9'
-import {check,visible} from './rules.js?v=9'
+import {base} from './hosting.js?v=10'
+import {mediaURLs,register,site} from './paths.js?v=10'
+import {publisher,repo,online,types,maxSize} from './publisher.js?v=10'
+import {check,visible} from './rules.js?v=10'
 
 let client,snapshot
 const local=location.hostname==='127.0.0.1'
