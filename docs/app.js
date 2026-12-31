@@ -1,9 +1,9 @@
-import {base} from './hosting.js?v=3'
-import {initMotion,reduced,scrollBehavior} from './motion.js?v=3'
-import {site,localPath,asset,demo} from './paths.js?v=3'
-import {slideOffset,nearestSlide} from './carousel.js?v=3'
-import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=3'
-import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=3'
+import {base} from './hosting.js?v=4'
+import {initMotion,reduced,scrollBehavior} from './motion.js?v=4'
+import {site,localPath,asset,demo} from './paths.js?v=4'
+import {slideOffset,nearestSlide} from './carousel.js?v=4'
+import {recordGenres,displayRecord,sections,kinds,split,esc as e} from './model.js?v=4'
+import {$,$$,api,btn,icon,pic,date,toast,modal} from './ui.js?v=4'
 const path=localPath().replace(/\/+$/,'')+'/', parts=path.split('/').slice(1,-1).map(p=>{try{return decodeURIComponent(p)}catch{return ''}}),[key,sub,slug]=parts, query=new URLSearchParams(location.search)
 const main=$('main'),head=$('#head'),root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)')
 const link=(url,txt,cls='')=>`<a href="${e(site(url))}" class="${cls}">${txt}</a>`
@@ -96,7 +96,7 @@ function home(){
  const latest=(type,en,name)=>{const list=posts.filter(r=>r.kind===type||(type==='image'&&r.kind==='gallery'));return list.length?sectionHeading(en,name)+'<div class="grid three">'+cards(list.slice(0,6))+'</div>':''}
  return `<section class="hero"><div class="planet"><i></i><i></i><i></i></div><div class="intro">${intro}</div></section>
  <div class="frame home"><div class="controls"><div class="pill dots">${[0,...moments.slice(0,4)].map((m,i)=>opt('slide:'+i,i?'<span aria-label="动态 '+i+'"></span>':'<i class="sr">首页介绍</i>'+icon('home'),i?'':'active')).join('')}</div>
- <div class="ticker"></div><div class="actions">${btn('prev','上一张','prev')}${btn('next','下一张','next')}${btn('play','自动轮播','play')}
+ ${ticker()}<div class="actions">${btn('prev','上一张','prev')}${btn('next','下一张','next')}${btn('play','自动轮播','play')}
  <div class="pill tabs">${opt('site',icon('user',14)+' 站点','active')+opt('friends',icon('link',14)+' 友链','')}</div></div></div>
  <div id="recent"></div>${groups}
  ${latest('image','NEW IMAGE','最新图文动态')}${latest('video','NEW VIDEO','最新视频动态')}
@@ -119,20 +119,94 @@ function recent(friend=false){
  if(cardObserver&&!reduced.matches)for(const tile of $$('.recent > .tile'))cardObserver.observe(tile)
  $$('.tabs button').forEach((b,i)=>b.classList.toggle('active',i===Number(friend)))
 }
-function initHome(){
- homeHTML=$('.intro').innerHTML;recent();initShowcase()
- let n=0
- function tick(){if(!moments.length)return;const m=moments[n++%moments.length];$('.ticker').innerHTML=link(urlOf(m),avatar()+e(S.author)+'<span>'+e(m.body)+'</span><time>'+date(m)+'</time>')}
- tick()
- let timer
- function changeTicker(){
+const latestMoments=()=>moments.slice(0,9)
+const previewMoment=m=>avatar()+'<b>'+e(S.author)+'</b><span>'+e(m.body)+'</span><time>'+date(m)+'</time>'
+function ticker(){
+ const list=latestMoments()
+ if(!list.length)return ''
+ return `<div class="ticker">
+ <button class="ticker-trigger" type="button" aria-expanded="false" aria-controls="moment-popover" aria-label="查看最近瞬间">${previewMoment(list[0])}</button>
+ <section class="moment-popover glass" id="moment-popover" aria-label="最近瞬间" inert>
+ <ul class="moment-list">${list.map(m=>`<li>
+ <div class="moment-meta">${avatar()}<b>${e(S.author)}</b><time>${date(m)}</time>
+ <a href="${e(site(urlOf(m)))}" target="_blank" rel="noopener" aria-label="${date(m)} 查看瞬间详情（新标签页）" title="查看瞬间详情（新标签页）"><span>${e(m.mood)}</span>${icon('open',14)}</a></div>
+ <p>${e(m.body)}</p></li>`).join('')}</ul>
+ <div class="moment-foot">${a('/moment/','＋ 查看更多瞬间','pill')}<button type="button" class="round" aria-label="收起最近瞬间">×</button></div>
+ </section></div>`
+}
+function initTicker(){
+ const root=$('.ticker')
+ if(!root)return
+ const trigger=$('.ticker-trigger',root),panel=$('.moment-popover',root),list=$('.moment-list',root)
+ const items=latestMoments()
+ let n=0,timer,leaveTimer,opened=false,originY=0
+ function resume(){
    clearInterval(timer)
-   if(!reduced.matches)timer=setInterval(()=>{
-     if(!document.hidden&&!$('.ticker').matches(':hover,:focus-within'))tick()
+   if(!opened&&!reduced.matches&&items.length>1)timer=setInterval(()=>{
+     if(document.hidden||root.contains(document.activeElement))return
+     n=(n+1)%items.length
+     trigger.innerHTML=previewMoment(items[n])
    },5200)
  }
- changeTicker()
- reduced.addEventListener?.('change',changeTicker)
+ function open(keyboard=false){
+   clearTimeout(leaveTimer)
+   if(!opened){
+     opened=true
+     clearInterval(timer)
+     originY=scrollY
+     const box=trigger.getBoundingClientRect()
+     const above=box.bottom-72,below=innerHeight-box.top-10
+     // Keep the bottom edge under the pointer, including across the gap
+     // between the scrolling list and the fixed link to all moments.
+     panel.classList.toggle('below',above<below)
+     panel.style.setProperty('--room',Math.max(100,Math.max(above,below))+'px')
+     list.scrollTop=0
+     panel.inert=false
+     trigger.setAttribute('aria-expanded','true')
+     root.classList.add('is-open')
+   }
+   if(keyboard)requestAnimationFrame(()=>{
+     if(opened&&document.activeElement===trigger)$('a',list).focus({preventScroll:true})
+   })
+ }
+ function close(restore=false){
+   clearTimeout(leaveTimer)
+   if(!opened)return
+   opened=false
+   root.classList.remove('is-open')
+   trigger.setAttribute('aria-expanded','false')
+   if(restore)trigger.focus({preventScroll:true})
+   panel.inert=true
+   resume()
+ }
+ root.onpointerenter=ev=>{
+   clearTimeout(leaveTimer)
+   if(ev.pointerType==='mouse'&&!ev.buttons&&matchMedia('(hover:hover)').matches)open()
+ }
+ root.onpointerleave=ev=>{
+   if(ev.pointerType==='mouse')leaveTimer=setTimeout(()=>{
+     if(!panel.querySelector(':focus-visible'))close()
+   },140)
+ }
+ trigger.onclick=ev=>open(ev.detail===0)
+ trigger.onkeydown=ev=>{
+   if(['ArrowDown','ArrowUp'].includes(ev.key)){ev.preventDefault();open(true)}
+ }
+ $('.moment-foot button',root).onclick=()=>close(true)
+ root.onfocusout=ev=>{if(ev.relatedTarget&&!root.contains(ev.relatedTarget))close()}
+ document.addEventListener('pointerdown',ev=>{if(opened&&!root.contains(ev.target))close()},{passive:true})
+ document.addEventListener('keydown',ev=>{
+   if(opened&&ev.key==='Escape')close(root.contains(document.activeElement))
+ })
+ // Small focus-induced scrolls must not move a link out from under a click.
+ window.addEventListener('scroll',()=>{if(opened&&Math.abs(scrollY-originY)>32)close()},{passive:true})
+ window.addEventListener('resize',()=>{if(opened)close()})
+ window.addEventListener('pagehide',()=>close())
+ reduced.addEventListener('change',resume)
+ resume()
+}
+function initHome(){
+ homeHTML=$('.intro').innerHTML;recent();initShowcase();initTicker()
 }
 function route(){
  if(!key&&!query.has('s'))return home()
@@ -248,8 +322,8 @@ function scrollState(){
 }
 async function start(){
  if(demo&&key==='admin'){
-   const {login}=await import('./cloud.js?v=3')
-   const {admin}=await import('./admin.js?v=3')
+   const {login}=await import('./cloud.js?v=4')
+   const {admin}=await import('./admin.js?v=4')
    login(admin)
    return
  }
@@ -262,7 +336,7 @@ async function start(){
      if(JSON.stringify(latest)!==JSON.stringify(rows))location.reload()
    }catch{/* Keep the restored document available when offline. */}
  })
- if(key==='admin'){const {admin}=await import('./admin.js?v=3');return admin()}
+ if(key==='admin'){const {admin}=await import('./admin.js?v=4');return admin()}
  posts=all('post');moments=all('moment');comments=all('comment');feeds=all('feed');pages=all('page').reverse();cats=all('category').reverse();friends=all('friend').reverse()
  post=posts.find(r=>r.id==key);document.body.className=post?'detail':(['archive','moment'].includes(key)?'view-'+key:key||'index')
  header();main.innerHTML=route();footer()
@@ -270,7 +344,7 @@ async function start(){
  if($('.hero'))initHome()
  cardObserver=initMotion(main,base)
  if(post){if(!demo)api('view',{id:post.id}).then(r=>$('#views').textContent=r.views).catch(()=>toast('浏览量未更新'));if($('audio'))audioInit()}
- if($('#map'))(await import('./map.js?v=3')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
+ if($('#map'))(await import('./map.js?v=4')).mount([...posts,...moments].filter(r=>r.place&&r.lat&&r.lon),query.get('point'))
  $$('.rail').forEach(rail=>{if(rail.children.length>1)rail.onscroll=()=>{
  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft
  $$('.indicators button',rail.parentElement).forEach((b,i)=>b.classList.toggle('active',i===Math.round(rail.scrollLeft/step)))

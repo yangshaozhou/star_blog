@@ -42,3 +42,21 @@ for(const [path,expected] of cases){
    assert.match(elements.footer.innerHTML,/管理/)
  })
 }
+
+test('首页瞬间面板读取最近动态，保留独立详情和完整列表入口',async()=>{
+ globalThis.location=new URL('http://127.0.0.1/')
+ const mod=await import('../public/app.js?route=ticker')
+ await mod.ready
+ const html=elements.main.innerHTML
+ assert.match(html,/aria-expanded="false" aria-controls="moment-popover"/)
+ assert.match(html,/id="moment-popover"[^>]* inert>/)
+ const list=html.split('<ul class="moment-list">')[1].split('</ul>')[0]
+ const latest=data.filter(m=>m.type==='moment').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,9)
+ assert.equal(list.match(/<li>/g).length,latest.length)
+ for(const m of latest){
+   assert.ok(list.includes('href="/moment/'+m.id+'/" target="_blank" rel="noopener"'))
+   assert.ok(list.includes(m.date.slice(0,10)))
+   assert.ok(list.includes(m.body))
+ }
+ assert.match(html,/href="\/moment\/" class="pill">＋ 查看更多瞬间/)
+})
